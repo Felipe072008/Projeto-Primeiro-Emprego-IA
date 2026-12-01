@@ -238,7 +238,15 @@ summary {cursor:pointer;color:var(--blue);padding-block:8px;}
 button.account-chip {color:white;}
 button.account-chip:hover {color:var(--blue);}
 @media(min-width:901px) {
-  .sidebar .nav {width:min(63%,850px);justify-content:space-between;}
+  .sidebar {
+    display:grid;
+    grid-template-columns:minmax(max-content,1fr) auto minmax(48px,1fr);
+    padding-right:20px;
+  }
+  .sidebar .nav {
+    width:clamp(420px,45vw,660px);
+    justify-content:space-between;
+  }
   .sidebar .nav-link {font-size:.9375rem;padding-inline:8px;}
 }
 @media(max-width:700px){.account-sections {grid-template-columns:1fr;}}
