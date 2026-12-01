@@ -4,9 +4,7 @@ async function loadMyAccount() {
     const data = await api('/api/account/profile');
     $('#account-name-form [name=name]').value = data.user.name;
     $('#account-current-email').textContent = data.user.email;
-    $('#account-created').textContent = formatTime(data.user.created_at) || 'Não registrado';
-    $('#account-last-login').textContent = formatTime(data.user.last_login_at) || 'Não registrado';
-    $('#account-terms').textContent = data.terms.length ? data.terms.map(term => `Termos aceitos: versão ${term.terms_version}, em ${formatTime(term.accepted_at)}.`).join(' ') : 'Não há registro de aceite dos Termos para esta conta.';
+    $('#account-initials').textContent = data.user.name.trim().split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase('pt-BR');
   } catch (error) { toast(error.message, 'error'); }
 }
 

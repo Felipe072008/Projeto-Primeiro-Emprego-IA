@@ -343,7 +343,6 @@ function catalogEmptyMessage(data, kind, filters) {
 }
 function renderCatalogSources(kind, data) {
   const classification = {verified_sync:'Sincronização verificada', official_link:'Somente link oficial', pending:'Integração pendente'};
-  const syncStatus = {never:'Sem tentativa de atualização', success:'Último lote validado', error:'Falha na atualização', partial:'Resposta incompleta', blocked:'Integração bloqueada'};
   const sources = data.sources || [];
   const failed = sources.filter(source => ['error', 'partial'].includes(source.sync_status));
   $(`#${kind}-status`).textContent = [
@@ -351,7 +350,6 @@ function renderCatalogSources(kind, data) {
     kind === 'courses' && data.stale_count > 0 ? `${data.stale_count} registro(s) fora do prazo de revisão oculto(s).` : '',
     failed.length ? `Atualização com falha ou incompleta: ${failed.map(source => source.name).join(', ')}. A tentativa não confirma as ofertas; os últimos dados válidos podem continuar disponíveis até o prazo de revisão.` : '',
   ].filter(Boolean).join(' ');
-  $(`#${kind}-sources`).innerHTML = sources.length ? `<details class="catalog-source-status"><summary>Atualização das fontes</summary><p class="muted">A última tentativa pode falhar. Apenas um lote aceito altera a última sincronização bem-sucedida; a verificação de cada oferta aparece no cartão.</p><ul>${sources.map(source => `<li><strong>${escapeHtml(source.name)}</strong> · ${escapeHtml(classification[source.classification] || 'Integração pendente')}<p>${escapeHtml(syncStatus[source.sync_status] || 'Estado não informado')}.</p><p>Última tentativa: ${catalogDate(source.last_attempt_at)}.<br>Última sincronização bem-sucedida: ${source.last_success_at ? catalogDate(source.last_success_at) : 'Nenhuma registrada'}.</p></li>`).join('')}</ul></details>` : '';
   const links = (data.external_links || []).filter(link => link.classification !== 'verified_sync');
   $(`#${kind}-external`).innerHTML = links.length ? `<h2>Consulte também</h2><p class="muted">Links externos para consulta nas fontes oficiais. Não são ofertas verificadas e não entram na contagem do catálogo.</p><ul class="catalog-external-links">${links.map(link => `<li>${catalogLink(link.url, link.name)}<span>${escapeHtml(classification[link.classification] || 'Integração pendente')}</span></li>`).join('')}</ul>` : '';
 }
@@ -363,7 +361,6 @@ async function loadCatalog(kind) {
   target.innerHTML = '<p role="status">Carregando oportunidades…</p>';
   $(`#${kind}-context`).textContent = '';
   $(`#${kind}-status`).textContent = '';
-  $(`#${kind}-sources`).innerHTML = '';
   $(`#${kind}-external`).innerHTML = '';
   const filters = new URLSearchParams(new FormData($(`#${kind}-filters`)));
   try { if (window.sitePrivacy?.allows('functionality')) sessionStorage.setItem('filters-'+kind, filters.toString()); } catch {}

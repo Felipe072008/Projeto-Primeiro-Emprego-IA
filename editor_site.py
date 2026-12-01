@@ -31,6 +31,39 @@ def init_schema(db):
         created_at TEXT NOT NULL, note TEXT NOT NULL, snapshot TEXT NOT NULL,
         state TEXT NOT NULL DEFAULT 'published')''')
 
+    db.execute('CREATE TABLE IF NOT EXISTS site_design_migrations (name TEXT PRIMARY KEY)')
+    if db.execute("INSERT OR IGNORE INTO site_design_migrations VALUES ('candidate-blue-v1')").rowcount:
+        reset_candidate_layouts(db)
+
+
+def reset_candidate_layouts(db):
+    """Adota o novo desenho uma vez, preservando login, conteúdo e histórico."""
+    pages = ('dashboard', 'profile', 'jobs', 'courses', 'resume', 'account')
+    keys = {page + '_' + device for page in pages for device in DEVICES}
+    for state in ('published', 'draft'):
+        for part in ('theme', 'layout'):
+            row = db.execute(f'SELECT payload FROM site_{part} WHERE state=?', (state,)).fetchone()
+            if not row:
+                continue
+            try:
+                payload = json.loads(row[0])
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(payload, dict):
+                continue
+            if part == 'layout':
+                standard = defaults()['layout']
+                for page in pages:
+                    payload[page] = standard[page]
+            else:
+                backgrounds = payload.get('board_backgrounds', {})
+                for key in keys:
+                    payload.pop(key, None)
+                    if isinstance(backgrounds, dict):
+                        backgrounds.pop(key, None)
+            db.execute(f'UPDATE site_{part} SET payload=? WHERE state=?',
+                       (json.dumps(payload, ensure_ascii=False), state))
+
 
 def read(db, state, strict=False):
     result = defaults()
