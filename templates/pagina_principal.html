@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='azul_royal.css') }}" />
     <link rel="stylesheet" href="/static/conteudo_site.css" />
     <link rel="stylesheet" href="/site-theme.css" />
+    <link rel="stylesheet" href="/static/telas_candidato.css" />
     <script defer src="/static/layout_visual.js"></script>
   </head>
   <body>
@@ -106,6 +107,13 @@
         <div class="page-wrap">
           <section class="page active" id="page-dashboard" data-page="dashboard" data-section-group="dashboard">
             <div class="overview-intro" data-section-key="dashboard.intro">
+              <svg class="overview-stairs" viewBox="0 0 374 194" aria-hidden="true" focusable="false">
+                <path fill="#5785df" d="M0 143h103V92h103V42h101v152H0z"/>
+                <path fill="#a9c9ff" d="m0 143 66-42h103l-66 42z"/>
+                <path fill="#c6dcff" d="m103 92 66-42h103l-66 42z"/>
+                <path fill="#e8f1ff" d="m206 42 66-42h102l-67 42z"/>
+                <path fill="#416dc9" d="m307 42 67-42v152l-67 42z"/>
+              </svg>
               <p class="eyebrow">Seu espaço</p><h1 data-edit-key="dashboard.title">Seu próximo passo,<br>com mais clareza.</h1>
               <p class="lead" data-edit-key="dashboard.intro">Comece pelo seu perfil. O resto vem no seu ritmo.</p>
               <button id="overview-profile-action" class="button button--primary" data-go="profile">Completar meu perfil</button>
@@ -170,7 +178,6 @@
             <p id="jobs-context" class="muted" aria-live="polite"></p>
             <p id="jobs-status" class="catalog-status" role="status"></p>
             <div id="jobs-list" class="jobs-list" aria-busy="false"></div>
-            <div id="jobs-sources"></div>
             <section id="jobs-external" class="catalog-external" aria-label="Consulte também"></section></div>
             <div class="site-slot" data-slot="jobs"></div>
           </section>
@@ -210,7 +217,6 @@
             <p id="courses-context" class="muted" aria-live="polite"></p>
             <p id="courses-status" class="catalog-status" role="status"></p>
             <div id="courses-list" class="jobs-list" aria-busy="false"></div>
-            <div id="courses-sources"></div>
             <section id="courses-external" class="catalog-external" aria-label="Consulte também"></section></div>
             <div class="site-slot" data-slot="courses"></div>
           </section>
