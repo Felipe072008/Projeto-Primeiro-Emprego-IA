@@ -77,7 +77,7 @@ class SiteTests(unittest.TestCase):
             ops = reader.pages[0].get_contents().operations
             expected = [int(hex_code[i:i+2],16)/255 for i in (1,3,5)]
             self.assertTrue(any(op == b'rg' and all(abs(float(x)-y)<.00001 for x,y in zip(args,expected)) for args,op in ops))
-        self.assertEqual(self.client.patch(path+'/accent',json={'accent':'red'}).json['accent'],'marinho')
+        self.assertEqual(self.client.patch(path+'/accent',json={'accent':'red'}).json['accent'],'preto')
         self.assertIn('curso de Gestão', self.client.get(path).json['content']['sections'][0]['content'])
 
     def test_historical_resume_opens_without_rewriting_snapshot(self):
@@ -90,8 +90,9 @@ class SiteTests(unittest.TestCase):
         row = self.client.get(path).json
         self.assertEqual(row['content_json'], stored)
         self.assertIn('Habilidades:', row['content']['preview_html'])
+        self.assertIn('data-resume-accent="preto"', row['content']['preview_html'])
         self.assertNotIn('EXPERIÊNCIAS PROFISSIONAIS', row['content']['preview_html'])
-        self.assertIn('Organização; Excel',inspect_pdf(self.client.get(path+'/pdf').data)['text'])
+        self.assertIn('Organização;\nExcel.',inspect_pdf(self.client.get(path+'/pdf').data)['text'])
         self.assertEqual(self.client.get(path).json['content_json'], stored)
 
     def test_auth_rejects_nonobject_json(self):

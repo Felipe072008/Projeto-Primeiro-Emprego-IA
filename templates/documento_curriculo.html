@@ -1,18 +1,18 @@
-<article class="resume-document" data-resume-accent="{{ model.accent }}">
-  <header class="resume-document-header">
-    <h1>{{ model.name }}</h1>
-    {% if model.contact %}<p>{{ model.contact }}</p>{% endif %}
-    {% if model.link %}<p><a href="{{ model.link }}" target="_blank" rel="noopener noreferrer">{{ model.link }}</a></p>{% endif %}
-    {% if model.headline %}<p>{{ model.headline }}</p>{% endif %}
-  </header>
-  {% for section in model.sections %}
-  <section class="resume-document-section">
-    <h2>{{ section.title }}</h2>
-    {% for record in section.records %}
-    <div class="resume-record{% if section.is_experience %} resume-experience{% endif %}">{% for row in record %}
-      <p class="{% if row.bullet %}resume-bullet {% endif %}{% if row.role %}resume-{{ row.role }}{% endif %}">{% if row.bold %}<strong>{{ row.bold }}</strong>{% endif %}{{ row.text }}<span>{{ row.detail }}</span></p>
-    {% endfor %}</div>
+<article class="resume-document" data-resume-accent="{{ model.accent }}" aria-label="Currículo de {{ model.name }}">
+  {% for page in model.pages %}
+  <svg class="resume-sheet" viewBox="0 0 {{ model.width }} {{ model.height }}" aria-label="Página {{ loop.index }} de {{ loop.length }}">
+    {% for item in page %}
+      {% if item.kind == 'brush' %}
+      <foreignObject x="{{ item.x }}" y="{{ item.y }}" width="{{ item.width }}" height="{{ item.height }}" aria-hidden="true">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="resume-brush"></div>
+      </foreignObject>
+      {% else %}
+      {% if item.bullet %}<circle cx="{{ item.x - 15 }}" cy="{{ item.y - 4 }}" r="3" aria-hidden="true"/>{% endif %}
+      {% if item.href %}<a href="{{ item.href }}" target="_blank" rel="noopener noreferrer">{% endif %}
+      <text x="{{ item.x }}" y="{{ item.y }}" xml:space="preserve"{% if item.scale < 1 %} textLength="{{ item.width }}" lengthAdjust="spacingAndGlyphs"{% endif %}>{% for span in item.runs %}<tspan class="resume-{{ span.face }} resume-{{ span.tone }}" font-size="{{ span.size }}">{{ span.text }}</tspan>{% endfor %}</text>
+      {% if item.href %}</a>{% endif %}
+      {% endif %}
     {% endfor %}
-  </section>
+  </svg>
   {% endfor %}
 </article>
