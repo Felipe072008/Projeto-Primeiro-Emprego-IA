@@ -141,9 +141,9 @@ def css(value):
     if theme['text'].lower()!=original['text']:
         result += '.auth-card,.page-wrap{color:var(--ink)}'
     if theme['primary'].lower()!=original['primary']:
-        result += '.button.button--primary,#login-form .button.button--primary{background:var(--blue);color:white}.button.button--primary:hover,#login-form .button.button--primary:hover{background:var(--blue);filter:brightness(.9)}'
+        result += '.app-shell .page-wrap .button.button--primary,.button.button--primary,#login-form .button.button--primary{background:var(--blue);color:white}.app-shell .page-wrap .button.button--primary:hover,.button.button--primary:hover,#login-form .button.button--primary:hover{background:var(--blue);filter:brightness(.9)}'
     if theme['secondary'].lower()!=original['secondary']:
-        result += '.button.button--dark,.sidebar{background:var(--blue-deep);color:white}.button.button--dark:hover{background:var(--blue-deep);filter:brightness(.9)}'
+        result += '.app-shell .page-wrap .button.button--dark,.button.button--dark,.sidebar{background:var(--blue-deep);color:white}.app-shell .page-wrap .button.button--dark:hover,.button.button--dark:hover{background:var(--blue-deep);filter:brightness(.9)}'
     if theme['body_font']!=original['body_font']:
         result += 'body{font-family:"'+theme['body_font']+'",sans-serif}'
     if theme['heading_font']!=original['heading_font']:

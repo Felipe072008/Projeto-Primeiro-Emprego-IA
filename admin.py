@@ -16,6 +16,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
 COOKIE = 'peia_admin'
+VALIDITIES = ('current', 'expired', 'review_due', 'closed', 'invalid')
+OUTDATED = ('expired', 'review_due')
 
 
 def database_path():
@@ -294,7 +296,7 @@ def register_admin(app, site):
         return [dict(row, completion=site.profile_completion(site.get_profile(row['id']))) for row in rows]
 
     def catalog_rows(kind):
-        from catalogo_oportunidades import DATA_DIR, valid_record
+        from catalogo_oportunidades import DATA_DIR, record_validity
         from sincronizacao_catalogo import read_state
         from administracao_dados import mirror
         path = DATA_DIR / (kind + '.json')
@@ -304,11 +306,14 @@ def register_admin(app, site):
             mirror(db, kind, records + imported)
             rows = db.execute(f'SELECT * FROM {kind} WHERE payload IS NOT NULL ORDER BY id DESC').fetchall()
         result = []
+        today = site.now_sp().date()
         for row in rows:
             source = row['catalog_source'] if kind == 'jobs' else row['source']
-            result.append(dict(json.loads(row['payload']), admin_id=row['id'], origin=source,
+            payload = json.loads(row['payload'])
+            validity = record_validity(payload, kind, today)
+            result.append(dict(payload, admin_id=row['id'], origin=source, validity=validity,
                                is_hidden=bool(row['is_hidden']), is_removed=bool(row['is_removed']),
-                               public_visible=not row['is_hidden'] and not row['is_removed'] and valid_record(json.loads(row['payload']),kind,site.now_sp().date())) )
+                               public_visible=not row['is_hidden'] and not row['is_removed'] and validity == 'current'))
         return result
 
     @bp.get('/admin-api/users')
@@ -341,10 +346,14 @@ def register_admin(app, site):
     @bp.get('/admin-api/resumes')
     @restricted
     def resumes():
+        kind = request.args.get('kind', '')
+        if kind not in {'', 'uploaded', 'generated'}:
+            abort(400)
         with site.db_connection() as db:
             rows = db.execute('''SELECT r.id,r.user_id,u.name AS owner,r.kind,r.created_at,r.saved_name,
                 length(CAST(r.content_json AS BLOB)) AS generated_bytes
-                FROM resumes r JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 200''').fetchall()
+                FROM resumes r JOIN users u ON u.id=r.user_id
+                WHERE (?='' OR r.kind=?) ORDER BY r.id DESC LIMIT 200''', (kind, kind)).fetchall()
         result = []
         for row in rows:
             path = file_path(row['saved_name'])
@@ -437,13 +446,36 @@ def register_admin(app, site):
             abort(404)
         if request.method == 'GET':
             origin, visibility = request.args.get('origin',''), request.args.get('visibility','')
-            if origin not in {'','auto','manual'} or visibility not in {'','visible','hidden','removed'}:
+            from catalogo_oportunidades import AREAS, normalized
+            validity = request.args.get('validity', '')
+            query = request.args.get('q', '').strip()
+            area = request.args.get('area', '')
+            contract = request.args.get('contract_type', '')
+            if ((area and area not in AREAS) or contract not in {'', 'aprendiz', 'estagio', 'clt'}
+                    or (contract and kind != 'jobs')):
                 abort(400)
-            rows = catalog_rows(kind)
-            return jsonify(items=[r for r in rows if (not origin or r['origin']==origin) and (
-                not visibility or (visibility=='removed' and r['is_removed']) or
-                (visibility=='hidden' and r['is_hidden'] and not r['is_removed']) or
-                (visibility=='visible' and r['public_visible']))])
+            if (origin not in {'','auto','manual'} or visibility not in {'','visible','hidden','removed'}
+                    or validity not in ('', 'outdated', *VALIDITIES) or len(query) > 120):
+                abort(400)
+            query = normalized(query)
+            items = []
+            for row in catalog_rows(kind):
+                if origin and origin != row['origin']:
+                    continue
+                if area and (not isinstance(row.get('areas'), list) or area not in row['areas']):
+                    continue
+                if contract and contract != row.get('contract_type'):
+                    continue
+                if validity and row['validity'] not in (OUTDATED if validity == 'outdated' else (validity,)):
+                    continue
+                state = ('removed' if row['is_removed'] else 'hidden' if row['is_hidden']
+                         else 'visible' if row['public_visible'] else '')
+                if visibility and visibility != state:
+                    continue
+                if query and not any(query in normalized(row.get(key) or '') for key in ('title','company','institution','source')):
+                    continue
+                items.append(row)
+            return jsonify(items=items)
         try:
             from administracao_dados import mirror
             from catalogo_oportunidades import canonical_url
@@ -519,6 +551,9 @@ def register_admin(app, site):
                 'ineligible':sum(not r['public_visible'] and not r['is_hidden'] and not r['is_removed'] for r in rows),
                 'hidden':sum(r['is_hidden'] and not r['is_removed'] for r in rows), 'removed':sum(r['is_removed'] for r in rows),
                 'auto':sum(r['origin']=='auto' for r in rows),'manual':sum(r['origin']=='manual' for r in rows)}
+            for validity in VALIDITIES:
+                catalogs[kind][validity] = sum(r['validity'] == validity for r in rows)
+            catalogs[kind]['outdated'] = sum(catalogs[kind][status] for status in OUTDATED)
         return jsonify(users=counts,resumes=resume_counts,catalogs=catalogs)
 
     @bp.get('/admin-api/system')

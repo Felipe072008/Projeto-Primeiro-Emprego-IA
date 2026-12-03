@@ -270,6 +270,51 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(counts['total'],counts['visible']+counts['hidden']+counts['removed']+counts['ineligible'])
 
 
+    def test_filter_resumes_by_kind(self):
+        self.login()
+        with site.db_connection() as db:
+            for kind in ('generated','uploaded'):
+                db.execute('INSERT INTO resumes(user_id,kind,original_name,created_at,updated_at) VALUES(1,?,?,?,?)',
+                           (kind, 'Exemplo', site.timestamp(), site.timestamp()))
+        for kind in ('generated','uploaded'):
+            response = self.staff.get('/admin-api/resumes', query_string={'kind':kind})
+            self.assertEqual([r['kind'] for r in response.json['items']], [kind])
+        self.assertEqual(self.staff.get('/admin-api/resumes?kind=unknown').status_code, 400)
+
+    def test_catalog_validity_search_and_chart_counts(self):
+        self.login()
+        today = site.now_sp().date()
+        yesterday = (today - timedelta(days=1)).isoformat()
+        base = dict(self.course(), checked_on=yesterday, review_by=today.isoformat(),
+                    expires_on=today.isoformat(), status='published', source='Organização Teste')
+        states = {'current': {}, 'expired': {'expires_on': yesterday}, 'review_due': {'review_by': yesterday},
+                  'invalid': {'review_by': 'sem data'}, 'closed': {'status': 'closed'}}
+        for kind in ('jobs','courses'):
+            rows = [dict(base, id=key, city='Curitiba', state='PR', entry_level=True, contract_type='estagio',
+                         original_url='https://example.test/'+key) | changes for key, changes in states.items()]
+            with site.db_connection() as db:
+                data.mirror(db, kind, rows)
+                db.execute(f"UPDATE {kind} SET is_hidden=1 WHERE external_key=?", ('https://example.test/expired',))
+            url = '/admin-api/catalog/' + kind
+            counts = self.staff.get('/admin-api/overview').json['catalogs'][kind]
+            self.assertEqual(sum(counts[key] for key in states), counts['total'])
+            for key in (*states, 'outdated'):
+                selected = self.staff.get(url,query_string={'validity':key}).json['items']
+                self.assertEqual(len(selected), counts[key])
+                ours = self.staff.get(url,query_string={'validity':key,'q':'organizacao teste'}).json['items']
+                self.assertEqual({r['id'] for r in ours}, {'expired','review_due'} if key=='outdated' else {key})
+            hidden = self.staff.get(url,query_string={'validity':'outdated','visibility':'hidden','q':'organização teste'})
+            self.assertEqual([r['id'] for r in hidden.json['items']], ['expired'])
+            params = {'validity':'outdated','q':'organizacao teste','area':'administracao'}
+            if kind == 'jobs':
+                params['contract_type'] = 'estagio'
+            matching = self.staff.get(url, query_string=params).json['items']
+            self.assertEqual({row['id'] for row in matching}, {'expired','review_due'})
+            self.assertEqual(self.staff.get(url, query_string=dict(params,area='tecnologia')).json['items'], [])
+            if kind == 'jobs':
+                self.assertEqual(self.staff.get(url, query_string=dict(params,contract_type='clt')).json['items'], [])
+            self.assertEqual(self.staff.get(url+'?validity=unexpected').status_code, 400)
+
     def test_nonascii_csrf_is_rejected_without_server_error(self):
         self.login()
         response=self.staff.post('/admin-api/logout',json={},headers={'X-CSRF-Token':'é'*32})

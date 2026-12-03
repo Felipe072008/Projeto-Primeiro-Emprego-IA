@@ -62,6 +62,26 @@ def main():
                 expect(page.locator('.admin-cards')).to_be_visible()
                 page.screenshot(path=str(out/'visao-geral-desktop.png'),full_page=True)
                 checks.append('PIN e senha no navegador com cookie Secure/HttpOnly e painel autenticado.')
+                counts = context.request.get(base+'/admin-api/overview').json()['catalogs']
+                for kind,label in [('courses','Cursos'),('jobs','Vagas')]:
+                    chart = page.locator('.admin-chart')
+                    chart.get_by_role('button',name=label,exact=True).click()
+                    meter = chart.locator('meter[data-validity=expired]')
+                    expect(meter).to_have_attribute('value',str(counts[kind]['expired']))
+                    chart.get_by_role('button',name='Prazo vencido',exact=False).click()
+                    expect(page.locator('#admin-title')).to_have_text(label)
+                    expect(page.locator('select[name=validity]')).to_have_value('expired')
+                    expect(page.locator('#admin-message')).to_have_text('')
+                    expect(page.locator('#admin-results tbody tr')).to_have_count(counts[kind]['expired'])
+                    page.select_option('select[name=validity]', 'outdated')
+                    with page.expect_response(lambda r: '/admin-api/catalog/' in r.url and 'validity=outdated' in r.url):
+                        page.get_by_role('button',name='Filtrar',exact=True).click()
+                    expect(page.locator('#admin-results tbody tr')).to_have_count(counts[kind]['outdated'])
+                    if kind=='jobs':
+                        page.screenshot(path=str(out/'vagas-fora-da-validade.png'),full_page=True)
+                    page.locator('[data-view=overview]').click()
+                    expect(page.locator('.admin-chart')).to_be_visible()
+                checks.append('Vagas e cursos: barras, filtros e linhas conferem com as contagens do catálogo.')
                 page.get_by_role('button',name='Usuários',exact=True).click()
                 expect(page.locator('.admin-table')).to_be_visible()
                 expect(page.locator('.admin-table')).to_contain_text('<script>window.adminXSS=1</script>')
@@ -96,6 +116,8 @@ def main():
                 expect(page.locator('#admin-edit-dialog')).not_to_be_visible()
                 row=page.locator('tr').filter(has_text='Curso sintético do navegador')
                 expect(row).to_contain_text('Visível')
+                expect(row).to_contain_text('Prazo não informado')
+                expect(row).to_contain_text('Revisar até ' + '/'.join(reversed(values['review_by'].split('-'))))
                 row.get_by_role('button',name='Ocultar',exact=True).click()
                 expect(row).to_contain_text('Oculta')
                 row.get_by_role('button',name='Reexibir',exact=True).click()
@@ -115,7 +137,10 @@ def main():
                     page.locator(f'[data-view={view}]').click()
                     expect(page.locator('#admin-message')).to_have_text('')
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),view
-                    if view=='users': page.screenshot(path=str(out/'usuarios-mobile.png'),full_page=True)
+                    if view=='overview': page.screenshot(path=str(out/'visao-geral-mobile.png'),full_page=True)
+                    if view=='users':
+                        expect(page.locator('#admin-toolbar label').first).to_have_css('color','rgb(247, 249, 255)')
+                        page.screenshot(path=str(out/'usuarios-mobile.png'),full_page=True)
                 page.set_viewport_size({'width':320,'height':740})
                 page.locator('[data-view=overview]').click()
                 expect(page.locator('#admin-message')).to_have_text('')

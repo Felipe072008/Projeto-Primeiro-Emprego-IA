@@ -23,3 +23,17 @@ dialog form{margin-top:16px}button:disabled{opacity:.55}
 .layer-row>button{width:100%}.layer-options{position:relative}
 .layer-options>summary{list-style:none;text-align:center;border-radius:4px}.layer-options>summary:focus-visible{outline:2px solid #4164cf}
 .layer-options[open]>div{position:absolute;z-index:5;inset-inline-end:0;display:grid;min-width:132px;background:white;padding:5px;border:1px solid #bac5dd;border-radius:7px;box-shadow:0 6px 20px #18234b22}
+
+/* Acabamento da administração, com trilhos claros para os controles de edição. */
+body{background:#e6eefc}
+header{
+  background:linear-gradient(118deg,#182c82,#234ab2);
+  color:#f7f9ff;
+  box-shadow:0 4px 14px #14285825;
+}
+header a{color:#f7f9ff}
+header :is(button,select,input){color:#172b65;background:#f4f7ff}
+header button[aria-pressed=true],header #publish{color:#14265b;background:#d4e5ff;border-color:#9eb9e6}
+header :focus-visible{outline-color:#fff;outline-offset:2px}
+aside{background:#f7f9ff}
+.workspace{background:#dce8fb}

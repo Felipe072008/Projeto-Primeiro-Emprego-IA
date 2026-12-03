@@ -7,21 +7,24 @@
   <link rel="stylesheet" href="{{ url_for('static',filename='fontes_locais.css') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='estilos_base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='estilos_interface.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='azul_royal.css') }}">
   <link rel="stylesheet" href="/admin-assets/admin.css">
   <script src="/admin-assets/admin.js" defer></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='azul_royal.css') }}" />
 </head>
-<body class="admin-body">
+<body class="admin-body admin-dashboard">
   <a class="skip-link" href="#admin-content">Pular para o conteúdo</a>
-  <aside class="admin-sidebar"><a class="brand" href="/admin">PrimeiroEmprego IA</a><p>Administração</p>
+  <header class="admin-sidebar">
+    <a class="brand" href="/admin" aria-label="PrimeiroEmprego IA — painel administrativo">{% include 'parciais/marca.html' %}</a>
     <nav aria-label="Administração">
       {% for key,label in [('overview','Visão geral'),('users','Usuários'),('resumes','Currículos'),('jobs','Vagas'),('courses','Cursos'),('system','Sistema'),('activities','Atividades'),('account','Conta')] %}
       <button type="button" data-view="{{ key }}">{{ label }}</button>
       {% endfor %}
-    <a class="button" href="/admin/site">Editar site</a></nav><button id="admin-logout" class="button" type="button">Sair</button>
-  </aside>
+      <a class="admin-editor-link" href="/admin/site">Editar site</a>
+    </nav>
+    <button id="admin-logout" class="button" type="button">Sair</button>
+  </header>
   <main id="admin-content" class="admin-content" tabindex="-1">
-    <h1 id="admin-title">Visão geral</h1><p id="admin-message" role="status" aria-live="polite"></p>
+    <h1 id="admin-title" tabindex="-1">Visão geral</h1><p id="admin-message" role="status" aria-live="polite"></p>
     <div id="admin-toolbar"></div><div id="admin-results"></div>
   </main>
   <dialog id="admin-edit-dialog" aria-labelledby="admin-edit-title" class="admin-edit-dialog">
