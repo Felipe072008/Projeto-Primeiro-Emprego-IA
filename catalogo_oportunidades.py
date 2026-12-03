@@ -55,35 +55,46 @@ def detect_areas(value):
     return {key for key, (_, aliases) in AREAS.items() if any(re.search(r"\b" + re.escape(alias) + r"\b", value) for alias in aliases)}
 
 
-def valid_record(row, kind, today, *, check_dates=True):
+def record_validity(row, kind, today, *, check_dates=True):
     """Validação comum à leitura e à importação; não corrige dados inválidos por suposição."""
     if kind not in {'jobs', 'courses'} or not isinstance(row, dict):
-        return False
+        return 'invalid'
+    if row.get('status') == 'closed':
+        return 'closed'
     try:
         url = urlparse(row.get('original_url', ''))
         if (url.scheme != 'https' or not url.hostname or url.username or url.password
                 or url.path in {'', '/'} or url.port not in {None, 443}):
-            return False
+            return 'invalid'
         checked = date.fromisoformat(row['checked_on'])
         review = date.fromisoformat(row['review_by'])
         expires = date.fromisoformat(row['expires_on']) if row.get('expires_on') else review
-        if checked > review or (check_dates and (checked > today or min(review, expires) < today)):
-            return False
+        if checked > review or (check_dates and checked > today):
+            return 'invalid'
     except (ValueError, KeyError, TypeError, AttributeError):
-        return False
+        return 'invalid'
     if row.get('status') != 'published':
-        return False
+        return 'invalid'
     if not all(isinstance(row.get(k), str) and row[k].strip() for k in ('id', 'title', 'source', 'description')):
-        return False
+        return 'invalid'
     if kind == 'jobs' and (row.get('city') != 'Curitiba' or row.get('state') != 'PR'
             or row.get('entry_level') is not True or row.get('contract_type') not in {'aprendiz', 'estagio', 'clt'}):
-        return False
+        return 'invalid'
     if kind == 'courses' and not row.get('certificate'):
-        return False
+        return 'invalid'
     areas = row.get('areas')
     if not isinstance(areas, list) or not areas or any(not isinstance(a, str) or a not in AREAS for a in areas):
-        return False
-    return True
+        return 'invalid'
+    if check_dates:
+        if row.get('expires_on') and expires < today:
+            return 'expired'
+        if review < today:
+            return 'review_due'
+    return 'current'
+
+
+def valid_record(row, kind, today, *, check_dates=True):
+    return record_validity(row, kind, today, check_dates=check_dates) == 'current'
 
 
 def canonical_url(value):

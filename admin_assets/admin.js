@@ -6,7 +6,13 @@
   const csrf = $('meta[name=csrf-token]').content;
   const titles = {overview:'Visão geral',users:'Usuários',resumes:'Currículos',jobs:'Vagas',courses:'Cursos',system:'Sistema',activities:'Atividades',account:'Conta'};
   const areaOptions = {tecnologia:'Tecnologia',administracao:'Administração',financeiro:'Finanças e contabilidade',comercial:'Comércio e atendimento',marketing:'Marketing e Comunicação',logistica:'Logística',rh:'Recursos humanos',industria:'Indústria e Engenharia',saude:'Saúde',educacao:'Educação e Pedagogia'};
-  let current = 'overview', onSave = null, serial = 0;
+  const contractLabels = {aprendiz:'Jovem Aprendiz', estagio:'Estágio', clt:'CLT de entrada'};
+  const resumeKinds = {uploaded:'PDF enviado', generated:'Gerado pelo site'};
+  const validityLabels = {current:'Dentro da validade', expired:'Prazo vencido', review_due:'Revisão vencida', closed:'Encerrada na fonte', invalid:'Dados inválidos'};
+  const visibilityLabels = {visible:'Visível', hidden:'Oculta', removed:'Removida'};
+  const number = new Intl.NumberFormat('pt-BR');
+  let current = 'overview', onSave = null, serial = 0, listSerial = 0;
+  let activeQuery = new URLSearchParams();
   function element(tag, text, attrs = {}) {
     const el = document.createElement(tag);
     if (text !== null && text !== undefined) el.textContent = String(text);
@@ -34,10 +40,15 @@
     }
     return result;
   }
-  const date = value => value ? new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}) : 'Não registrado';
+  function date(value) {
+    if (!value) return 'Não registrado';
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split('-').reverse().join('/');
+    const timestamp = new Date(value);
+    return Number.isNaN(timestamp.getTime()) ? 'Não registrado' : timestamp.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  }
   const bytes = value => value == null ? 'Não disponível' : (value/1024).toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' KB';
-  function table(headers, rows) {
-    if (!rows.length) { results.append(element('p','Nenhum registro encontrado.')); return; }
+  function table(headers, rows, destination = results) {
+    if (!rows.length) { destination.append(element('p','Nenhum registro encontrado.',{class:'admin-empty'})); return; }
     const wrapper = element('div',null,{class:'admin-table-wrap',tabindex:'0','aria-label':'Tabela com rolagem horizontal'});
     const table = element('table',null,{class:'admin-table'}), head = element('thead'), tr = element('tr');
     for (const title of headers) tr.append(element('th',title,{scope:'col'}));
@@ -48,7 +59,7 @@
       for (const value of cells) { const td = element('td'); td.append(value instanceof Node ? value : document.createTextNode(value == null ? 'Não registrado' : String(value))); row.append(td); }
       body.append(row);
     }
-    table.append(body); wrapper.append(table); results.append(wrapper);
+    table.append(body); wrapper.append(table); destination.append(wrapper);
   }
   function field(name, label, options = {}) {
     const wrapper = element('label',label);
@@ -72,7 +83,7 @@
   function filters(fields, submit) {
     const form = element('form');
     for (const item of fields) form.append(item);
-    form.append(element('button','Filtrar',{type:'submit',class:'button'}));
+    form.append(element('button','Filtrar',{type:'submit',class:'button button--primary'}));
     form.addEventListener('submit', event => { event.preventDefault(); submit(new URLSearchParams(new FormData(form))).catch(error => { message.textContent = error.message; }); });
     toolbar.append(form);
   }
@@ -87,7 +98,7 @@
   $('#admin-edit-form').addEventListener('submit',async event => {
     event.preventDefault();
     const submit = event.target.querySelector('[type=submit]'); submit.disabled = true;
-    try { await onSave(new FormData(event.target)); $('#admin-edit-dialog').close(); await navigate(current); message.textContent = 'Operação concluída.'; }
+    try { await onSave(new FormData(event.target)); $('#admin-edit-dialog').close(); await navigate(current, activeQuery); message.textContent = 'Operação concluída.'; }
     catch(error) { $('#admin-edit-error').textContent = error.message; }
     finally { submit.disabled = false; }
   });
@@ -100,9 +111,12 @@
   });
   function actions(items) { const el = element('div',null,{class:'admin-actions'}); el.append(...items); return el; }
   async function users(query = new URLSearchParams()) {
+    const request = ++listSerial;
     const data = await api('/admin-api/users?' + query);
+    if (current !== 'users' || request !== listSerial) return;
+    activeQuery = query;
     results.replaceChildren();
-    results.append(element('p','Exibindo até 200 registros por busca. Use nome ou e-mail para localizar uma conta.',{class:'admin-note'}));
+    results.append(element('p','Resultados nesta busca: ' + number.format(data.items.length),{class:'admin-note'}));
     table(['Nome','E-mail','Cadastro','Último acesso','Status','Perfil','Currículos','Ações'],data.items.map(user=>[
       user.name,user.email,date(user.created_at),date(user.last_login_at),user.status==='active'?'Ativo':'Desativado',user.completion+'%',user.resume_count,
       actions([button(user.status==='active'?'Desativar':'Reativar',async()=>{
@@ -117,7 +131,7 @@
     const v = row || {}, job = kind === 'jobs';
     const fields = [field('title','Título',{max:200,value:v.title}),
       field(job?'company':'institution',job?'Empresa':'Instituição',{max:200,value:v[job?'company':'institution']}),
-      ...(job?[field('location','Local em Curitiba/PR',{max:200,value:v.location}),field('contract_type','Contrato',{choices:{aprendiz:'Jovem Aprendiz',estagio:'Estágio',clt:'CLT de entrada'},value:v.contract_type})]:[]),
+      ...(job?[field('location','Local em Curitiba/PR',{max:200,value:v.location}),field('contract_type','Contrato',{choices:contractLabels,value:v.contract_type})]:[]),
       field('source','Fonte',{max:200,value:v.source}),field('original_url','Link HTTPS da oferta individual',{type:'url',max:2048,value:v.original_url}),
       field('description','Resumo confirmado na fonte',{textarea:true,max:5000,value:v.description}),
       field('requirements','Requisitos confirmados (um por linha)',{textarea:true,max:15000,required:job,value:(v.requirements||[]).join('\n')}),
@@ -141,10 +155,13 @@
     });
   }
   async function catalog(kind,query = new URLSearchParams()) {
+    const request = ++listSerial;
     const data = await api('/admin-api/catalog/' + kind + '?' + query);
+    if (current !== kind || request !== listSerial) return;
+    activeQuery = query;
     results.replaceChildren();
-    results.append(element('p','Visibilidade é uma decisão administrativa. Prazos vencidos ou dados inválidos continuam impedindo a exibição pública.',{class:'admin-note'}));
-    table(['Título','Empresa / instituição','Origem','Estado','Verificação','Link oficial','Ações'],data.items.map(row=>{
+    results.append(element('p',number.format(data.items.length) + (data.items.length === 1 ? ' registro' : ' registros'),{class:'admin-note'}));
+    table(['Título',kind === 'jobs' ? 'Empresa' : 'Instituição','Fonte','Visibilidade','Validade','Verificação','Prazo e revisão','Ações'],data.items.map(row=>{
       const link = element('a','Consultar fonte',{href:row.original_url,target:'_blank',rel:'noopener noreferrer'});
       if (!/^https?:\/\//i.test(row.original_url||'')) link.removeAttribute('href');
       const controls = [];
@@ -156,62 +173,159 @@
           await api(`/admin-api/catalog/${kind}/${row.admin_id}`,{action:'remove'},'PATCH'); await catalog(kind,query);
         }));
       }
-      return [row.title,row.company||row.institution,row.origin==='auto'?'Automática':'Manual',row.is_removed?'Removida':row.is_hidden?'Oculta':row.public_visible?'Visível':'Fora de validade/validação',date(row.last_verified_at)||row.checked_on,link,actions(controls)];
+      const visibility = row.is_removed ? 'Removida' : row.is_hidden ? 'Oculta' : row.public_visible ? 'Visível' : 'Sem exibição';
+      const source = element('div',null,{class:'admin-cell-stack'});
+      source.append(element('span',row.source || (row.origin === 'auto' ? 'Automática' : 'Manual')));
+      if (link.hasAttribute('href')) source.append(link);
+      const offer = element('div',null,{class:'admin-cell-stack'});
+      offer.append(element('strong',row.title));
+      if (kind === 'jobs' && Object.hasOwn(contractLabels,row.contract_type)) offer.append(element('span',contractLabels[row.contract_type]));
+      const deadlines = element('div',null,{class:'admin-cell-stack'});
+      deadlines.append(element('span',row.expires_on ? 'Inscrição até ' + date(row.expires_on) : 'Prazo não informado'),
+        element('span',row.review_by ? 'Revisar até ' + date(row.review_by) : 'Revisão não informada'));
+      return [
+        offer, row.company || row.institution, source, visibility,
+        validityLabels[row.validity] || 'Não informada',
+        date(row.last_verified_at || row.checked_on),
+        deadlines,
+        controls.length ? actions(controls) : '—'
+      ];
     }));
   }
+
+  function overview(data) {
+    const summary = element('div',null,{class:'admin-cards'});
+    const users = data.users;
+    const resumes = data.resumes;
+    for (const [view, total, detail] of [
+      ['users', users.total, 'Ativos: ' + number.format(users.active ?? 0) + ' · Perfis completos: ' + number.format(users.complete_profiles ?? 0)],
+      ['resumes', (resumes.uploaded ?? 0) + (resumes.generated ?? 0), 'Enviados: ' + number.format(resumes.uploaded ?? 0) + ' · Gerados: ' + number.format(resumes.generated ?? 0)]
+    ]) {
+      const card = element('article',null,{class:'admin-metric'});
+      card.append(element('h2',titles[view]),element('strong',number.format(total)),element('p',detail),
+        button('Ver ' + titles[view].toLowerCase(),()=>navigate(view,undefined,true),'admin-inline-link'));
+      summary.append(card);
+    }
+
+    const panel = element('section',null,{class:'admin-chart','aria-labelledby':'admin-chart-title'});
+    const title = element('h2','Validade do catálogo',{id:'admin-chart-title'});
+    const switcher = element('div',null,{class:'admin-chart-switch',role:'group','aria-label':'Catálogo'});
+    const header = element('div',null,{class:'admin-chart-header'});
+    header.append(title,switcher);
+    const chart = element('div',null,{class:'admin-chart-rows'});
+    const visibility = element('div',null,{class:'admin-visibility'});
+    const catalogButtons = new Map();
+
+    function draw(kind) {
+      const counts = data.catalogs[kind];
+      for (const [name, control] of catalogButtons) control.setAttribute('aria-pressed', String(name === kind));
+      chart.replaceChildren();
+      visibility.replaceChildren();
+      if (!Object.keys(validityLabels).every(key => Number.isFinite(counts[key]))) {
+        chart.append(element('p','As contagens por validade estão indisponíveis.'));
+        return;
+      }
+      for (const [key, label] of Object.entries(validityLabels)) {
+        const count = counts[key];
+        const row = button('',()=>navigate(kind,new URLSearchParams({validity:key}),true),'admin-chart-row');
+        row.setAttribute('aria-label',label + ' · ' + number.format(count) + ' · Abrir ' + titles[kind].toLowerCase());
+        const meter = element('meter',null,{min:0,max:Math.max(counts.total,1),value:count,'aria-hidden':'true','data-validity':key});
+        row.append(element('span',label),meter,element('strong',number.format(count)),element('span','→',{'aria-hidden':'true'}));
+        chart.append(row);
+      }
+      const header = element('span','Visibilidade',{class:'admin-visibility-label'});
+      visibility.append(header);
+      for (const [key,label] of Object.entries(visibilityLabels)) {
+        visibility.append(button(label + ' · ' + number.format(counts[key]),()=>navigate(kind,new URLSearchParams({visibility:key}),true),'admin-chip'));
+      }
+    }
+    for (const kind of ['jobs','courses']) {
+      const control = button(titles[kind],()=>draw(kind),'admin-chip');
+      catalogButtons.set(kind,control);
+      switcher.append(control);
+    }
+    draw('jobs');
+    panel.append(header,element('p','Selecione uma situação para abrir a lista de ofertas. A validade inclui registros ocultos e removidos.',{class:'admin-note'}),chart,visibility);
+    results.append(panel,summary);
+  }
+
   function info(title, pairs) {
     const block = element('section',null,{class:'admin-info'}); block.append(element('h2',title));
     const dl = element('dl'); for (const [key,value] of pairs) dl.append(element('dt',key),element('dd',value));
     block.append(dl); results.append(block);
   }
-  async function navigate(view) {
-    const requestId = ++serial; current = view;
+  async function navigate(view, query = new URLSearchParams(), moveFocus = false) {
+    const requestId = ++serial;
+    listSerial++;
+    current = view;
+    activeQuery = query;
     document.querySelectorAll('[data-view]').forEach(button=>{ button.disabled=true; });
     $('#admin-title').textContent = titles[view];
+    if (moveFocus) $('#admin-title').focus();
     for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-current',button.dataset.view===view?'page':'false');
     toolbar.replaceChildren(); results.replaceChildren(); message.textContent = 'Carregando…';
     try {
-      if (view==='users') { filters([field('q','Nome ou e-mail',{required:false,max:120}),field('status','Status',{required:false,choices:{'':'Todos',active:'Ativo',deactivated:'Desativado'}})],users); await users(); }
-      if (view==='jobs'||view==='courses') {
-        filters([field('origin','Origem',{required:false,choices:{'':'Todas',auto:'Automática',manual:'Manual'}}),field('visibility','Estado',{required:false,choices:{'':'Todos',visible:'Visível',hidden:'Oculta',removed:'Removida'}})],q=>catalog(view,q));
-        toolbar.append(button('Adicionar manual',()=>offerEditor(view), 'button button--primary')); await catalog(view);
+      if (view === 'users') {
+        filters([field('q','Nome ou e-mail',{required:false,max:120,value:query.get('q')}),
+          field('status','Status',{required:false,choices:{'':'Todos',active:'Ativo',deactivated:'Desativado'},value:query.get('status')})],users);
+        await users(query);
+      }
+      if (view === 'jobs' || view === 'courses') {
+        filters([
+          field('q','Título, ' + (view === 'jobs' ? 'empresa' : 'instituição') + ' ou fonte',{required:false,max:120,value:query.get('q')}),
+          field('validity','Validade',{required:false,choices:{'':'Todas',outdated:'Fora da validade',...validityLabels},value:query.get('validity')}),
+          field('visibility','Visibilidade',{required:false,choices:{'':'Todas',...visibilityLabels},value:query.get('visibility')}),
+          field('area','Área',{required:false,choices:{'':'Todas',...areaOptions},value:query.get('area')}),
+          ...(view === 'jobs' ? [field('contract_type','Contrato',{required:false,choices:{'':'Todos',...contractLabels},value:query.get('contract_type')})] : []),
+          field('origin','Origem',{required:false,choices:{'':'Todas',auto:'Automática',manual:'Manual'},value:query.get('origin')})
+        ],q=>catalog(view,q));
+        toolbar.append(button('Adicionar manual',()=>offerEditor(view),'button admin-secondary'));
+        await catalog(view,query);
       }
       if (view==='resumes') {
-        const data = await api('/admin-api/resumes');
-        results.append(element('p','Somente metadados. Currículos gerados são armazenados em JSON; o tamanho exibido não é o tamanho de um PDF. Até 200 registros.',{class:'admin-note'}));
-        table(['Dono','Tipo','Data','Tamanho armazenado','Ação'],data.items.map(row=>[row.owner,row.kind==='uploaded'?'PDF enviado':'Gerado (JSON)',date(row.created_at),bytes(row.size_bytes),button('Excluir',async()=>{
+        filters([field('kind','Tipo de currículo',{required:false,choices:{'':'Todos',...resumeKinds},value:query.get('kind')})],
+          next=>navigate(view,next));
+        const data = await api('/admin-api/resumes?' + query);
+        results.append(element('p','Até ' + data.limit + ' currículos por busca, dos mais recentes aos mais antigos.',{class:'admin-note'}));
+        table(['Pessoa','Tipo','Data','Ação'],data.items.map(row=>[row.owner,resumeKinds[row.kind],date(row.created_at),button('Excluir',async()=>{
           if (!window.confirm('Excluir definitivamente este currículo?')) return;
-          await api('/admin-api/resumes/'+row.id,{},'DELETE'); await navigate(view);
+          await api('/admin-api/resumes/'+row.id,{},'DELETE');
+          if (current === view) await navigate(view,activeQuery);
         })]));
       }
-      if (view==='overview') {
-        const data = await api('/admin-api/overview'), cards = element('div',null,{class:'admin-cards'});
-        for (const [title,values] of [['Usuários',{'Total':data.users.total,'Ativos':data.users.active||0,'Desativados':data.users.deactivated||0,'Cadastros em 7 dias':data.users.registrations_7d||0,'Cadastros em 30 dias':data.users.registrations_30d||0,'Perfis completos':data.users.complete_profiles}],['Currículos',{'Enviados':data.resumes.uploaded||0,'Gerados':data.resumes.generated||0}],...['jobs','courses'].map(kind=>[titles[kind],{'Total':data.catalogs[kind].total,'Visíveis':data.catalogs[kind].visible,'Ocultos':data.catalogs[kind].hidden,'Removidos':data.catalogs[kind].removed,'Fora de validade/validação':data.catalogs[kind].ineligible,'Automáticos':data.catalogs[kind].auto,'Manuais':data.catalogs[kind].manual}])]) {
-          const card = element('article'); card.append(element('h2',title)); for (const [key,value] of Object.entries(values)) card.append(element('p',key+': '+value)); cards.append(card);
-        }
-        results.append(cards);
-      }
+      if (view === 'overview') overview(await api('/admin-api/overview'));
       if (view==='system') {
         const data = await api('/admin-api/system');
-        info('Armazenamento e horário',[['Agora (Brasília)',date(data.time)],['Banco principal',bytes(data.database_bytes)],['Banco administrativo',bytes(data.admin_database_bytes)],['Banco do catálogo',bytes(data.catalog_database_bytes)],['Uploads',bytes(data.uploads_bytes)]]);
         for (const kind of ['jobs','courses']) {
           const state = data.updates[kind], last = state.last_attempt;
           info('Atualização de '+titles[kind].toLowerCase(),[['Última tentativa',date(last?.last_attempt_at)],['Resultado',last?.sync_status||'Nunca registrada'],['Mensagem',last?.message||'Nenhuma execução registrada'],['Última verificação bem-sucedida',date(state.last_success_at)]]);
         }
         results.append(element('p',data.scheduling,{class:'admin-note'}));
+        const storage = element('details',null,{class:'admin-info'});
+        storage.append(element('summary','Armazenamento do site'));
+        table(['Recurso','Tamanho'],[['Banco principal',bytes(data.database_bytes)],
+          ['Banco administrativo',bytes(data.admin_database_bytes)],['Banco do catálogo',bytes(data.catalog_database_bytes)],
+          ['Uploads',bytes(data.uploads_bytes)]],storage);
+        results.append(storage);
       }
       if (view==='activities') {
         const data = await api('/admin-api/activities');
-        results.append(element('h2','Últimas 200 atividades'));
-        table(['Data','Ação','Alvo','Detalhes'],data.items.map(row=>[date(row.created_at),row.action,row.target_type+' '+row.target_id,row.details]));
-        results.append(element('h2','Últimas 200 tentativas'));
-        table(['Data','IP','Etapa','Resultado'],data.attempts.map(row=>[date(row.created_at*1000),row.ip,row.kind,row.success?'Aceita':'Negada']));
+        const activity = element('section',null,{class:'admin-info'});
+        activity.append(element('h2','Ações registradas'));
+        table(['Data','Ação','Alvo','Detalhes'],data.items.map(row=>[date(row.created_at),row.action,row.target_type+' '+row.target_id,row.details]),activity);
+        const attempts = element('details',null,{class:'admin-info'});
+        attempts.append(element('summary','Tentativas de acesso'));
+        table(['Data','IP','Etapa','Resultado'],data.attempts.map(row=>[date(row.created_at*1000),row.ip,row.kind,row.success?'Aceita':'Negada']),attempts);
+        results.append(activity,attempts);
       }
       if (view==='account') {
-        results.append(element('p','A troca encerra todas as sessões administrativas. Nenhuma credencial é exibida.'));
-        results.append(button('Trocar senha ou PIN',()=>openEditor('Atualizar credenciais',[
+        const credentials = element('section',null,{class:'admin-info'});
+        credentials.append(element('h2','Credenciais administrativas'),
+          element('p','Alterar a senha ou o PIN encerra as sessões administrativas.'));
+        credentials.append(button('Trocar senha ou PIN',()=>openEditor('Atualizar credenciais',[
           field('current_password','Senha atual',{type:'password',max:256}),field('new_password','Nova senha (12 a 256 caracteres; opcional)',{type:'password',min:12,max:256,required:false}),field('new_pin','Novo PIN (6 dígitos; opcional)',{type:'password',min:6,max:6,required:false})
         ],async form=>{ await api('/admin-api/account',Object.fromEntries(form)); window.location.assign('/'); }),'button button--primary'));
+        results.append(credentials);
       }
       if (requestId===serial) message.textContent = '';
     } catch(error) { message.textContent = error.message; }

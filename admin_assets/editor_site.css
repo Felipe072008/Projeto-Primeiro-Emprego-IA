@@ -27,3 +27,12 @@ body.editor-body { display:block; color:var(--ink); background:var(--cream); }
 .editor-live-text textarea { width:100%; min-height:80px; }
 @media(max-width:900px) { .editor-workspace { grid-template-columns:1fr; padding-inline:12px; }.editor-header,.editor-toolbar { padding:16px 12px; }.editor-inspector { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+/* O editor compartilha a navegação azul do painel e preserva a área de edição clara. */
+body.editor-body .editor-header {
+  background:linear-gradient(118deg,#182c82,#234ab2);
+  color:#f7f9ff;
+}
+.editor-header a:not(.button) {color:inherit}
+.editor-body .editor-toolbar {gap:10px;background:#edf3ff}
+.editor-body .editor-inspector details {border-color:#b9cbed}
