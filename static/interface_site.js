@@ -587,7 +587,7 @@ function populateBuilder() {
     additional_information: "",
   };
   $$('[name]', form).forEach((field) => {
-    if (field.type === "radio") field.checked = field.value === "marinho";
+    if (field.type === "radio") field.checked = field.value === "preto";
     else field.value = values[field.name] || "";
   });
   suggestedObjective = "";
@@ -609,7 +609,7 @@ function renderResumePreview(data, resumeId, returnToBuilder = false) {
       <a class="button button--outline" href="/api/resumes/${resumeId}/pdf?inline=1" target="_blank" rel="noopener noreferrer">Abrir prévia em PDF ↗</a>
     </div>`;
   const colors = $("#resume-preview .resume-colors");
-  let saved = data.accent || "marinho";
+  let saved = data.accent || "preto";
   const radios = Array.from(colors.querySelectorAll("input"));
   const select = id => {
     const radio = radios.find(input => input.value === id) || radios[0];

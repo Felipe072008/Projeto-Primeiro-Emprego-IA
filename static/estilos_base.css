@@ -269,21 +269,20 @@ input:disabled { color: #6b7781; background: #eff2ef; cursor: not-allowed; }
 .profile-modal-actions { margin-top: 3px; border-top: 1px solid var(--line); padding-top: 20px; }
 .profile-modal-actions > div { display: flex; gap: 9px; }
 .preview-content { width: min(100%, 750px); padding: clamp(28px, 5vw, 64px); }
-.resume-document { box-sizing:border-box; width:100%; max-width:210mm; margin:0 auto; padding:clamp(18px,5vw,18mm); background:white; color:#1E293B; font:10pt/1.4 Arial,Helvetica,sans-serif; overflow-wrap:anywhere; }
-.resume-document-header { text-align:center; padding-bottom:12pt; border-bottom:1.5pt solid var(--resume-accent); }
-.resume-document-header h1 { margin:0; color:var(--resume-accent); font:700 clamp(18pt,4.5vw,24pt)/1.2 Arial,Helvetica,sans-serif; letter-spacing:0; text-wrap:balance; }
-.resume-document-header p, .resume-document-header a { margin:3pt 0 0; color:#475569; font:10pt/1.4 Arial,Helvetica,sans-serif; }
-.resume-document-section { margin-top:18pt; }
-.resume-document-section h2 { margin:0 0 6pt; padding-bottom:3pt; border-bottom:.75pt solid #CBD5E1; color:var(--resume-accent); font:700 12pt/1.28 Arial,Helvetica,sans-serif; letter-spacing:0; }
-.resume-record { margin-bottom:3pt; break-inside:avoid; }
-.resume-document-section p { margin:0; color:#1E293B; font:inherit; white-space:pre-wrap; }
-.resume-experience + .resume-experience { margin-top:9pt; }
-.resume-document-section .resume-experience-title { font-size:10.5pt; }
-.resume-document-section .resume-experience-meta { font-size:9.5pt; margin-bottom:3pt; }
-.resume-document-section .resume-paragraph-start { margin-top:3pt; }
-.resume-record span { color:#475569; }
-.resume-bullet { position:relative; padding-left:13pt; }
-.resume-bullet::before { content:'•'; position:absolute; left:1pt; }
+@font-face { font-family:ResumeCarlito; src:url("./fonts/curriculo/Carlito-Regular.ttf") format("truetype"); font-display:swap; }
+@font-face { font-family:ResumeCarlito; src:url("./fonts/curriculo/Carlito-Bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
+@font-face { font-family:ResumeCarlito; src:url("./fonts/curriculo/Carlito-Italic.ttf") format("truetype"); font-style:italic; font-display:swap; }
+@font-face { font-family:ResumeCarlito; src:url("./fonts/curriculo/Carlito-BoldItalic.ttf") format("truetype"); font-weight:700; font-style:italic; font-display:swap; }
+@font-face { font-family:ResumeBodoni; src:url("./fonts/curriculo/LibreBodoni-Bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
+.resume-document { width:100%; max-width:210mm; min-width:0; margin:0 auto; }
+.resume-sheet { display:block; width:100%; height:auto; background:white; fill:#000; font-family:ResumeCarlito,sans-serif; font-kerning:none; font-variant-ligatures:none; user-select:text; }
+.resume-sheet + .resume-sheet { margin-top:12px; }
+.resume-sheet .resume-title { font-family:ResumeBodoni,serif; font-weight:700; }
+.resume-sheet .resume-bold, .resume-sheet .resume-bolditalic { font-weight:700; }
+.resume-sheet .resume-italic, .resume-sheet .resume-bolditalic { font-style:italic; }
+.resume-sheet .resume-accent { fill:var(--resume-accent,#000); }
+.resume-sheet .resume-gray { fill:#595959; }
+.resume-brush { height:100%; background:var(--resume-accent,#000); -webkit-mask:url("./img/linha-pincel.png") center / 100% 100% no-repeat; mask:url("./img/linha-pincel.png") center / 100% 100% no-repeat; }
 .resume-colors { display:flex; flex-wrap:wrap; gap:8px; border:0; margin:12px 0; padding:0; }
 .resume-colors input[type=radio] { appearance:none; width:28px; height:28px; padding:0; border:3px solid white; border-radius:50%; background:var(--resume-accent); cursor:pointer; }
 .resume-colors input:checked { outline:2px solid var(--resume-accent); }

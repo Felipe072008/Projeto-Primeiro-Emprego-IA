@@ -20,7 +20,8 @@ from werkzeug.utils import secure_filename
 
 from documentos_legais import TERMS_VERSION, PRIVACY_VERSION, REVIEW_DATE, CONTACT_EMAIL, DATA_CONTROLLER, COOKIE_PREFERENCES_DAYS
 from catalogo_oportunidades import AREAS, recommendations
-from modelo_curriculo import PALETTE, accent_id, objective_for, presentation, valid_link
+from layout_curriculo import layout_resume
+from modelo_curriculo import PALETTE, accent_id, objective_for, valid_link
 from documentos_curriculo import InvalidPDF, MAX_PDF_BYTES, inspect_pdf, build_resume_pdf, text_from_resume
 from analise_curriculo import analyze, ai_status
 from dados_perfil import EDUCATION_OPTIONS, REQUIRED, SECTIONS, ProfileError, hydrate_profile, validate_section, contact_errors, missing_fields
@@ -596,7 +597,7 @@ def resume_colors_css():
 
 
 def resume_response(content):
-    return {**content, 'preview_html': render_template('documento_curriculo.html', model=presentation(content))}
+    return {**content, 'preview_html': render_template('documento_curriculo.html', model=layout_resume(content))}
 
 
 @app.post("/api/resumes/preview")
