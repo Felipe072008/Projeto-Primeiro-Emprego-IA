@@ -88,7 +88,8 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(empty['catalog_status'],'unavailable')
         courses=catalogo_oportunidades.recommendations('courses',{'desired_area':'CLT — Suporte de TI júnior'},today=date(2026,10,28))['courses']
         self.assertTrue(courses)
-        self.assertTrue(all('hardware' in c['title'].lower() for c in courses))
+        self.assertIn('hardware', courses[0]['title'].lower())
+        self.assertTrue(any('hardware' not in c['title'].lower() and c['match'] == 'direct' for c in courses))
         report=local_checks('Texto de exemplo',{}, {'pages':1},[])
         self.assertIn('Não foi possível comparar',report['alignment']['note'])
 
