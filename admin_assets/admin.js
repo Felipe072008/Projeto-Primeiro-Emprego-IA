@@ -7,6 +7,7 @@
   const titles = {overview:'Visão geral',users:'Usuários',resumes:'Currículos',jobs:'Vagas',courses:'Cursos',system:'Sistema',activities:'Atividades',account:'Conta'};
   const areaOptions = {tecnologia:'Tecnologia',administracao:'Administração',financeiro:'Finanças e contabilidade',comercial:'Comércio e atendimento',marketing:'Marketing e Comunicação',logistica:'Logística',rh:'Recursos humanos',industria:'Indústria e Engenharia',saude:'Saúde',educacao:'Educação e Pedagogia'};
   const contractLabels = {aprendiz:'Jovem Aprendiz', estagio:'Estágio', clt:'CLT de entrada'};
+  const jobOrigins = {jooble:'Jooble', admin:'Admin', archive:'Acervo manual'};
   const resumeKinds = {uploaded:'PDF enviado', generated:'Gerado pelo site'};
   const validityLabels = {current:'Dentro da validade', expired:'Prazo vencido', review_due:'Revisão vencida', closed:'Encerrada na fonte', invalid:'Dados inválidos'};
   const visibilityLabels = {visible:'Visível', hidden:'Oculta', removed:'Removida'};
@@ -133,6 +134,8 @@
       field(job?'company':'institution',job?'Empresa':'Instituição',{max:200,value:v[job?'company':'institution']}),
       ...(job?[field('location','Local em Curitiba/PR',{max:200,value:v.location}),field('contract_type','Contrato',{choices:contractLabels,value:v.contract_type})]:[]),
       field('source','Fonte',{max:200,value:v.source}),field('original_url','Link HTTPS da oferta individual',{type:'url',max:2048,value:v.original_url}),
+      ...(job ? [field('company_link','Destino do link',{choices:{no:'Portal externo ou não confirmado',yes:'Direto da empresa'},
+        value:v.company_link === true ? 'yes' : 'no'})] : []),
       field('description','Resumo confirmado na fonte',{textarea:true,max:5000,value:v.description}),
       field('requirements','Requisitos confirmados (um por linha)',{textarea:true,max:15000,required:job,value:(v.requirements||[]).join('\n')}),
       field('areas','Áreas (Ctrl ou Command para selecionar mais de uma)',{choices:areaOptions,multiple:true,value:v.areas}),
@@ -148,6 +151,7 @@
       ]:[]),element('p','Salvar registra sua conferência nesta data. Confira a oferta oficial; não prorrogue uma data sem verificar a fonte.',{class:'admin-note'})];
     openEditor(row?'Editar oferta manual':'Adicionar oferta manual',fields,form=>{
       const payload = Object.fromEntries(form);
+      if (job) payload.company_link = payload.company_link === 'yes';
       payload.areas = form.getAll('areas');
       payload.requirements = payload.requirements.split('\n').map(v=>v.trim()).filter(Boolean);
       if (row) payload.action = 'edit';
@@ -161,9 +165,13 @@
     activeQuery = query;
     results.replaceChildren();
     results.append(element('p',number.format(data.items.length) + (data.items.length === 1 ? ' registro' : ' registros'),{class:'admin-note'}));
-    table(['Título',kind === 'jobs' ? 'Empresa' : 'Instituição','Fonte','Visibilidade','Validade','Verificação','Prazo e revisão','Ações'],data.items.map(row=>{
-      const link = element('a','Consultar fonte',{href:row.original_url,target:'_blank',rel:'noopener noreferrer'});
-      if (!/^https?:\/\//i.test(row.original_url||'')) link.removeAttribute('href');
+    table(['Título',kind === 'jobs' ? 'Empresa' : 'Instituição',kind === 'jobs' ? 'Origem e publicação' : 'Fonte','Visibilidade','Validade','Verificação','Prazo e revisão','Ações'],data.items.map(row=>{
+      const link = element('a', row.job_origin === 'jooble' ? 'Ver vaga no Jooble' : 'Consultar fonte',
+        {target:'_blank',rel:'noopener noreferrer'});
+      try {
+        const url = new URL(row.original_url);
+        if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) link.href = url.href;
+      } catch {}
       const controls = [];
       if (!row.is_removed) {
         if (row.origin==='manual') controls.push(button('Editar',()=>offerEditor(kind,row)));
@@ -175,7 +183,13 @@
       }
       const visibility = row.is_removed ? 'Removida' : row.is_hidden ? 'Oculta' : row.public_visible ? 'Visível' : 'Sem exibição';
       const source = element('div',null,{class:'admin-cell-stack'});
-      source.append(element('span',row.source || (row.origin === 'auto' ? 'Automática' : 'Manual')));
+      if (kind === 'jobs') {
+        source.append(element('strong',jobOrigins[row.job_origin] || 'Automática'));
+        const publisher = row.job_origin === 'jooble' ? row.publisher : row.source;
+        if (publisher) source.append(element('span','Publicada em: ' + publisher));
+      } else {
+        source.append(element('span',row.source || (row.origin === 'auto' ? 'Automática' : 'Manual')));
+      }
       if (link.hasAttribute('href')) source.append(link);
       const offer = element('div',null,{class:'admin-cell-stack'});
       offer.append(element('strong',row.title));
@@ -277,7 +291,7 @@
           field('visibility','Visibilidade',{required:false,choices:{'':'Todas',...visibilityLabels},value:query.get('visibility')}),
           field('area','Área',{required:false,choices:{'':'Todas',...areaOptions},value:query.get('area')}),
           ...(view === 'jobs' ? [field('contract_type','Contrato',{required:false,choices:{'':'Todos',...contractLabels},value:query.get('contract_type')})] : []),
-          field('origin','Origem',{required:false,choices:{'':'Todas',auto:'Automática',manual:'Manual'},value:query.get('origin')})
+          field('origin','Origem',{required:false,choices:view === 'jobs' ? {'':'Todas',...jobOrigins} : {'':'Todas',auto:'Automática',manual:'Manual'},value:query.get('origin')})
         ],q=>catalog(view,q));
         toolbar.append(button('Adicionar manual',()=>offerEditor(view),'button admin-secondary'));
         await catalog(view,query);

@@ -10,6 +10,7 @@ PAGES = {'login':'Tela inicial/login', 'dashboard':'Visão geral', 'profile':'Me
 FONTS = ('DM Sans', 'Plus Jakarta Sans')
 COLORS = {'primary':'#123dcd', 'secondary':'#162675', 'background':'#edf2ff',
           'text':'#111943', 'accent':'#d89969'}
+OLD_JOBS_INTRO = 'Cada oportunidade exibida direciona para a página original onde foi publicada.'
 TEXTS = {
     'login.title': ('login', 120, 'O seu futuro, no seu ritmo'),
     'dashboard.title': ('dashboard', 120, 'Seu próximo passo,\ncom mais clareza.'),
@@ -18,7 +19,7 @@ TEXTS = {
     'profile.title': ('profile', 120, 'Meu perfil'),
     'profile.intro': ('profile', 500, 'Organize suas informações profissionais.'),
     'jobs.title': ('jobs', 120, 'Encontre seu próximo passo.'),
-    'jobs.intro': ('jobs', 500, 'Cada oportunidade exibida direciona para a página original onde foi publicada.'),
+    'jobs.intro': ('jobs', 500, 'Reunimos vagas de várias fontes. As vagas do Jooble abrem o anúncio no Jooble, de onde você pode seguir para o site de origem quando o link estiver disponível.'),
     'courses.title': ('courses', 120, 'Cursos'),
     'resume.title': ('resume', 120, 'Meu currículo'),
     'resume.intro': ('resume', 500, 'Envie um currículo pronto ou crie uma versão profissional com as suas próprias informações.'),

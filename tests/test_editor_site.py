@@ -27,6 +27,21 @@ class EditorTests(unittest.TestCase):
     def publish(self,**extra):
         return self.post('/admin-api/site/publish',dict(revision=self.state()['revision'],confirm=True,**extra))
 
+    def test_jobs_intro_updates_only_the_previous_default(self):
+        from conteudo_editavel import OLD_JOBS_INTRO
+        for old, expected in [(OLD_JOBS_INTRO, defaults()['texts']['jobs.intro']),
+                              ('Introdução escrita pelo administrador.', 'Introdução escrita pelo administrador.')]:
+            value = defaults()
+            value['texts']['jobs.intro'] = old
+            with site.db_connection() as db:
+                editor.write(db, 'published', value)
+            editor.CACHE.clear()
+            self.assertEqual(self.client.get('/api/site-content').json['texts']['jobs.intro'], expected)
+            self.assertIn(expected, self.client.get('/').text)
+            with site.db_connection() as db:
+                stored = db.execute("SELECT payload FROM site_texts WHERE state='published'").fetchone()[0]
+            self.assertEqual(json.loads(stored)['jobs.intro'], old)
+
     def test_allowlist_and_limits(self):
         self.login()
         mutations=[lambda v:v['texts'].update({'unknown':'x'}),lambda v:v['theme'].update(primary='red'),

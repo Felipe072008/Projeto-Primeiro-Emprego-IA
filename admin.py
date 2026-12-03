@@ -311,6 +311,11 @@ def register_admin(app, site):
             source = row['catalog_source'] if kind == 'jobs' else row['source']
             payload = json.loads(row['payload'])
             validity = record_validity(payload, kind, today)
+            if kind == 'jobs':
+                if source == 'auto':
+                    payload['job_origin'] = payload.get('source_id') or 'auto'
+                else:
+                    payload['job_origin'] = 'admin' if row['is_override'] else 'archive'
             result.append(dict(payload, admin_id=row['id'], origin=source, validity=validity,
                                is_hidden=bool(row['is_hidden']), is_removed=bool(row['is_removed']),
                                public_visible=not row['is_hidden'] and not row['is_removed'] and validity == 'current'))
@@ -407,6 +412,13 @@ def register_admin(app, site):
         except ValueError:
             raise ValueError('Confira o link oficial e as datas de revisão/validade.') from None
         if kind == 'jobs':
+            company_link = data.get('company_link', row.get('company_link', False))
+            if type(company_link) is not bool:
+                raise ValueError('Informe se o link é direto da empresa.')
+            hostname = url.hostname.rstrip('.').lower()
+            if company_link and (hostname == 'jooble.org' or hostname.endswith('.jooble.org')):
+                raise ValueError('Um link do Jooble não pode ser marcado como direto da empresa.')
+            row['company_link'] = company_link
             row.update(company=text(data,'company',200), location=text(data,'location',200),
                        city='Curitiba', state='PR', entry_level=True, contract_type=text(data,'contract_type',20))
             from catalogo_oportunidades import normalized
@@ -454,13 +466,16 @@ def register_admin(app, site):
             if ((area and area not in AREAS) or contract not in {'', 'aprendiz', 'estagio', 'clt'}
                     or (contract and kind != 'jobs')):
                 abort(400)
-            if (origin not in {'','auto','manual'} or visibility not in {'','visible','hidden','removed'}
+            origins = {'', 'auto', 'manual'}
+            if kind == 'jobs':
+                origins.update(('jooble', 'admin', 'archive'))
+            if (origin not in origins or visibility not in {'','visible','hidden','removed'}
                     or validity not in ('', 'outdated', *VALIDITIES) or len(query) > 120):
                 abort(400)
             query = normalized(query)
             items = []
             for row in catalog_rows(kind):
-                if origin and origin != row['origin']:
+                if origin and origin not in (row['origin'], row.get('job_origin')):
                     continue
                 if area and (not isinstance(row.get('areas'), list) or area not in row['areas']):
                     continue
@@ -472,7 +487,7 @@ def register_admin(app, site):
                          else 'visible' if row['public_visible'] else '')
                 if visibility and visibility != state:
                     continue
-                if query and not any(query in normalized(row.get(key) or '') for key in ('title','company','institution','source')):
+                if query and not any(query in normalized(row.get(key) or '') for key in ('title','company','institution','source','publisher')):
                     continue
                 items.append(row)
             return jsonify(items=items)

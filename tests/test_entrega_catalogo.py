@@ -1,6 +1,9 @@
 import copy
 import os
 import tempfile
+import sqlite3
+import json
+from contextlib import closing
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -54,6 +57,29 @@ class DeliveryTests(unittest.TestCase):
             bad['collected_at'] = (datetime.now(sync.BRAZIL_TZ) + timedelta(seconds=1)).isoformat()
             self.assertEqual(self.send(bad).status_code, 400)
         self.assertEqual(sync.read_state('jobs'), (rows, runs))
+
+    def test_publisher_migration_preserves_legacy_jobs_and_limits_source(self):
+        raw = self.payload['snapshot']['items'][0]
+        legacy = sync.validate_snapshot(sync.source_by_id('jooble'), self.payload['snapshot'],
+                                        datetime.fromisoformat(self.payload['collected_at']))[0]
+        legacy.pop('publisher')
+        with closing(sqlite3.connect(sync.database_path())) as db, db:
+            db.execute('CREATE TABLE catalog_items (source_id TEXT, item_id TEXT, kind TEXT, payload TEXT, '
+                       'PRIMARY KEY(source_id,item_id))')
+            db.execute('CREATE TABLE catalog_runs (source_id TEXT PRIMARY KEY, last_attempt_at TEXT, '
+                       'last_success_at TEXT, sync_status TEXT, error_code TEXT, message TEXT, imported_count INTEGER)')
+            db.execute('INSERT INTO catalog_items VALUES (?,?,?,?)',
+                       ('jooble', '123', 'jobs', json.dumps(legacy)))
+        rows, _ = sync.read_state('jobs')
+        self.assertEqual(rows, [legacy])
+        with closing(sync.connect()) as db:
+            self.assertIsNone(db.execute('SELECT publisher FROM catalog_items').fetchone()[0])
+        raw['publisher'] = '  <img src=x onerror=alert(1)>  ' + 'a' * 230
+        self.assertEqual(self.send().status_code, 200)
+        row = sync.read_state('jobs')[0][0]
+        self.assertEqual(row['publisher'], '<img src=x onerror=alert(1)> ' + 'a' * (200 - len('<img src=x onerror=alert(1)> ')))
+        self.assertEqual(row['source'], sync.source_by_id('jooble')['name'])
+        self.assertEqual(row['original_url'], 'https://br.jooble.org/jdp/123')
 
     def test_stale_invalid_and_cross_origin(self):
         bad = copy.deepcopy(self.payload)

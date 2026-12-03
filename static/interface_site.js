@@ -298,6 +298,18 @@ function catalogLink(url, label) {
   } catch {}
   return '<span class="muted">Link oficial não informado</span>';
 }
+function jobAttribution(item) {
+  const viaJooble = item.source_id === 'jooble';
+  const publisher = viaJooble ? item.publisher : item.source;
+  const destination = viaJooble ? 'Via Jooble' : item.company_link === true ? 'Direto da empresa' : '';
+  return [publisher && 'Publicada em: ' + publisher, destination].filter(Boolean).join(' · ');
+}
+
+function offerLink(item, kind) {
+  const label = kind === 'courses' ? 'Ver curso na fonte oficial' : item.source_id === 'jooble' ? 'Ver vaga no Jooble' : 'Ver vaga';
+  return catalogLink(item.original_url, label);
+}
+
 function courseConditions(item) {
   return [
     ['Inscrição', ({open:'Inscrições abertas', closed:'Inscrições encerradas', unknown:'Inscrição não confirmada'})[item.enrollment_status] || 'Inscrição não confirmada'],
@@ -378,12 +390,12 @@ async function loadCatalog(kind) {
     renderCatalogSources(kind, data);
     target.innerHTML = data[kind].length ? data[kind].map((item, index) => `
       <article class="job-card catalog-card">
-        <div class="job-card-main"><p class="job-source">${escapeHtml(item.company || item.institution || 'Não informado')} · Fonte: ${escapeHtml(item.source || 'Não informada')}</p>
+        <div class="job-card-main"><p class="job-source">${escapeHtml([item.company || item.institution || 'Não informado', kind === 'jobs' ? jobAttribution(item) : 'Fonte: ' + (item.source || 'Não informada')].filter(Boolean).join(' · '))}</p>
         <span class="match-badge ${['direct','related'].includes(item.match) ? item.match : 'explore'}">${item.match === 'direct' ? 'Sua área' : item.match === 'related' ? 'Área correlata' : 'Para explorar'}</span>
         <h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.location || item.modality || 'Não informado')}</p>
         <p>${escapeHtml(item.description || '')}</p><p class="match-reason">${escapeHtml(item.match_reason || '')}</p>
         <div class="job-meta"><span>${escapeHtml((kind === 'jobs' ? item.contract : item.duration) || 'Não informado')}</span><span>${escapeHtml((kind === 'jobs' ? item.salary : item.price) || 'Valor não informado')}</span>${kind === 'courses' ? courseConditions(item).map(([,value]) => `<span>${escapeHtml(value)}</span>`).join('') : `<span>${item.availability_status === 'open' ? 'Oferta aberta na última verificação' : 'Disponibilidade não confirmada'}</span>`}<span>${escapeHtml(itemVerification(item))}</span></div>
-        <p class="catalog-official-link">${catalogLink(item.original_url, kind === 'jobs' ? 'Ver vaga na fonte oficial' : 'Ver curso na fonte oficial')}</p></div>
+        <p class="catalog-official-link">${offerLink(item, kind)}</p></div>
         <button class="button button--outline" data-catalog="${kind}" data-index="${index}" aria-label="Ver detalhes: ${escapeHtml(item.title)}">Ver detalhes</button>
       </article>`).join('') : `<div class="empty-card">${catalogEmptyMessage(data, kind, filters)}</div>`;
   } catch (error) {
@@ -410,7 +422,8 @@ function showCatalogDetail(kind, index) {
   $('[data-close-preview].modal-close').setAttribute('aria-label', 'Fechar');
   $('#preview-title').textContent = item.title;
   const details = kind === 'jobs' ? [['Empresa / recrutamento', item.company], ['Local', item.location], ['Contrato', item.contract], ['Remuneração', item.salary], ['Horário', item.schedule], ['Inscrições até', item.expires_on ? catalogDate(item.expires_on) : 'Prazo não informado na fonte']] : [['Instituição', item.institution], ['Tipo', item.course_type === 'tecnico' ? 'Curso técnico' : 'Curso livre de capacitação'], ['Modalidade', item.modality], ['Duração', item.duration], ...courseConditions(item), ['Condições do certificado', item.certificate], ['Custo do certificado', item.certificate_cost], ['Turmas', item.enrollment_status === 'unknown' ? 'Inscrição não confirmada; confira na instituição.' : item.availability]];
-  $('#resume-preview').innerHTML = `<article class="listing-detail"><p class="match-reason">${escapeHtml(item.match_reason)}</p><p>${escapeHtml(item.description)}</p><dl>${details.map(([label,value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value || 'Não informado na fonte')}</dd></div>`).join('')}</dl><h3>${kind === 'jobs' ? 'Requisitos e observações' : 'Requisitos e conteúdo'}</h3><ul>${(item.requirements || []).map(v => `<li>${escapeHtml(v)}</li>`).join('')}</ul>${item.benefits?.length ? `<h3>Benefícios informados</h3><ul>${item.benefits.map(v => `<li>${escapeHtml(v)}</li>`).join('')}</ul>` : ''}<p class="muted">Fonte: ${escapeHtml(item.source)}. ${escapeHtml(itemVerification(item))}. A disponibilidade pode mudar. ${escapeHtml(item.access_note || '')}</p>${catalogLink(item.original_url, kind === 'jobs' ? 'Ver vaga na fonte oficial' : 'Ver curso na fonte oficial')}</article>`;
+  const attribution = kind === 'jobs' ? jobAttribution(item) : item.source && 'Fonte: ' + item.source;
+  $('#resume-preview').innerHTML = `<article class="listing-detail"><p class="match-reason">${escapeHtml(item.match_reason)}</p><p>${escapeHtml(item.description)}</p><dl>${details.map(([label,value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value || 'Não informado na fonte')}</dd></div>`).join('')}</dl><h3>${kind === 'jobs' ? 'Requisitos e observações' : 'Requisitos e conteúdo'}</h3><ul>${(item.requirements || []).map(v => `<li>${escapeHtml(v)}</li>`).join('')}</ul>${item.benefits?.length ? `<h3>Benefícios informados</h3><ul>${item.benefits.map(v => `<li>${escapeHtml(v)}</li>`).join('')}</ul>` : ''}<p class="muted">${attribution ? escapeHtml(attribution) + '. ' : ''}${escapeHtml(itemVerification(item))}. A disponibilidade pode mudar. ${escapeHtml(item.access_note || '')}</p>${offerLink(item, kind)}</article>`;
   openModal('#preview-modal');
 }
 

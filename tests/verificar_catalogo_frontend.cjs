@@ -28,8 +28,8 @@ vm.runInContext('api = async () => response; openModal = () => {};',context);
   assert.ok(html.includes('Consulta manual em 08/10/2026') && !html.includes('09/11/2026'));
   assert.ok(html.includes('&lt;exemplo&gt;') && !html.includes('<exemplo>'));
   assert.ok(node('#courses-status').textContent.includes('falha'));
-  assert.ok(node('#courses-sources').innerHTML.includes('Nenhuma registrada'));
-  assert.ok(node('#courses-sources').innerHTML.includes(context.catalogDate(source.last_attempt_at)));
+  assert.ok(node('#courses-status').textContent.includes('A tentativa não confirma as ofertas'));
+  assert.ok(!html.includes(context.catalogDate(source.last_attempt_at)));
   assert.ok(node('#courses-external').innerHTML.includes('Consulte também'));
   assert.equal(node('#courses-list')['aria-busy'],'false');
   context.showCatalogDetail('courses',0);
@@ -41,6 +41,25 @@ vm.runInContext('api = async () => response; openModal = () => {};',context);
   }
   assert.equal(context.courseConditions({...course,certificate_status:'free'})[2][1],'Certificado gratuito');
   assert.equal(context.courseConditions({...course,certificate_status:'unknown'})[2][1],'Custo do certificado não informado');
+  const job = {...course, source:'Jooble Brasil', source_id:'jooble', company:'Empresa de teste',
+    original_url:'https://br.jooble.org/jdp/123', publisher:'<img src=x onerror=alert(1)>'};
+  const legacyJob = {...job, title:'Vaga antiga', publisher:undefined};
+  const manualJob = {...job, source_id:'manual', source:'Portal da empresa', company_link:true,
+    original_url:'https://example.org/vaga/1'};
+  context.response = {...envelope, jobs:[job, legacyJob, manualJob], total:3};
+  await context.loadCatalog('jobs');
+  const cards = node('#jobs-list').innerHTML;
+  assert.ok(cards.includes('Publicada em: &lt;img src=x onerror=alert(1)&gt; · Via Jooble'));
+  assert.ok(cards.includes('Publicada em: Portal da empresa · Direto da empresa'));
+  assert.equal((cards.match(/Ver vaga no Jooble/g) || []).length, 2);
+  assert.ok(cards.includes('Ver vaga ↗') && !cards.includes('<img src=x'));
+  for (const [i,label] of [[0,'Ver vaga no Jooble'], [1,'Ver vaga no Jooble'], [2,'Ver vaga ↗']]) {
+    context.showCatalogDetail('jobs',i);
+    const detail = node('#resume-preview').innerHTML;
+    assert.ok(detail.includes(label) && detail.includes('target="_blank" rel="noopener noreferrer"'));
+    assert.ok(!detail.includes('<img src=x'));
+    if (i === 1) assert.ok(detail.includes('Via Jooble') && !detail.includes('Publicada em:'));
+  }
   context.response={...envelope,courses:[],total:0,result_status:'no_matches'};
   await context.loadCatalog('courses');
   assert.ok(node('#courses-list').innerHTML.includes('Nenhum resultado corresponde'));

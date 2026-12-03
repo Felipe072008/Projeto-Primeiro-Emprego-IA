@@ -247,10 +247,20 @@ class AdminTests(unittest.TestCase):
         row.update(company='Empresa de teste',location='Curitiba/PR',contract_type='estagio',requirements=['Fixture: matrícula em Administração'])
         for change in [{'location':'São Paulo/SP'},{'contract_type':'senior'},{'requirements':[]}]:
             self.assertEqual(self.post('/admin-api/catalog/jobs',dict(row,**change)).status_code,400)
-        response=self.post('/admin-api/catalog/jobs',row)
+        self.assertEqual(self.post('/admin-api/catalog/jobs', dict(row, company_link=True,
+            original_url='https://br.jooble.org/jdp/412')).status_code, 400)
+        response=self.post('/admin-api/catalog/jobs',dict(row,company_link=True))
         self.assertEqual(response.status_code,201,response.json)
         public=self.client.get('/api/jobs?all=1').json['jobs']
-        self.assertTrue(any(r['original_url']==row['original_url'] for r in public))
+        manual = next(r for r in public if r['original_url']==row['original_url'])
+        self.assertTrue(manual['company_link'])
+        auto = dict(manual, id='jooble:412', source_id='jooble', verification_method='sync',
+                    company_link=False, original_url='https://br.jooble.org/jdp/412', publisher='Portal Teste')
+        with patch('sincronizacao_catalogo.read_state', return_value=([auto], {})):
+            listing = self.staff.get('/admin-api/catalog/jobs?origin=jooble&q=portal+teste').json['items']
+            self.assertEqual([(r['job_origin'],r['publisher']) for r in listing], [('jooble','Portal Teste')])
+            admin_jobs = self.staff.get('/admin-api/catalog/jobs?origin=admin').json['items']
+            self.assertEqual([r['id'] for r in admin_jobs], [manual['id']])
 
     def test_password_confirmation_uses_same_persistent_block(self):
         self.login()

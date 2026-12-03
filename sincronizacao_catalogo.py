@@ -13,7 +13,7 @@ from fontes_catalogo import sources, source_by_id
 BRAZIL_TZ = ZoneInfo('America/Sao_Paulo')
 DEFAULT_DB = Path(__file__).resolve().parent / 'data' / 'catalogo_sync.db'
 # Nenhum adaptador pode publicar antes da confirmação de licença, esquema e evidências.
-from adaptador_jooble import fetch_jobs
+from adaptador_jooble import fetch_jobs, publisher_name
 ADAPTERS = {'jooble': fetch_jobs}
 
 
@@ -43,6 +43,10 @@ def connect():
             last_success_at TEXT, sync_status TEXT NOT NULL,
             error_code TEXT, message TEXT NOT NULL, imported_count INTEGER NOT NULL DEFAULT 0);
     ''')
+    with connection:
+        connection.execute('BEGIN IMMEDIATE')
+        if 'publisher' not in {column['name'] for column in connection.execute('PRAGMA table_info(catalog_items)')}:
+            connection.execute('ALTER TABLE catalog_items ADD COLUMN publisher TEXT')
     return connection
 
 
@@ -53,8 +57,12 @@ def read_state(kind):
         return [], {}
     with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=5)) as db:
         db.row_factory = sqlite3.Row
-        records = [json.loads(row['payload']) for row in db.execute(
-            'SELECT payload FROM catalog_items WHERE kind=? ORDER BY source_id,item_id', (kind,))]
+        records = []
+        for row in db.execute('SELECT * FROM catalog_items WHERE kind=? ORDER BY source_id,item_id', (kind,)):
+            item = json.loads(row['payload'])
+            if 'publisher' in row.keys() and row['publisher']:
+                item['publisher'] = row['publisher']
+            records.append(item)
         runs = {row['source_id']: dict(row) for row in db.execute('SELECT * FROM catalog_runs')}
     return records, runs
 
@@ -164,9 +172,11 @@ def apply_snapshot(db, source, snapshot, now):
             db.execute('UPDATE catalog_items SET payload=? WHERE source_id=? AND item_id=?',
                        (json.dumps(row, ensure_ascii=False), source['id'], item_id))
     for row in rows:
-        db.execute('INSERT INTO catalog_items VALUES (?,?,?,?) ON CONFLICT(source_id,item_id) '
-                   'DO UPDATE SET payload=excluded.payload,kind=excluded.kind',
-                   (source['id'], row['source_item_id'], source['kind'], json.dumps(row, ensure_ascii=False)))
+        publisher = publisher_name(row.pop('publisher', None)) if source['id'] == 'jooble' else None
+        db.execute('INSERT INTO catalog_items (source_id,item_id,kind,payload,publisher) VALUES (?,?,?,?,?) '
+                   'ON CONFLICT(source_id,item_id) DO UPDATE SET payload=excluded.payload,'
+                   'kind=excluded.kind,publisher=excluded.publisher',
+                   (source['id'], row['source_item_id'], source['kind'], json.dumps(row, ensure_ascii=False), publisher or None))
     return len(rows)
 
 

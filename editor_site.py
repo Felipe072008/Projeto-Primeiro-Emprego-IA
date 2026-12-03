@@ -16,7 +16,7 @@ from PIL import Image, UnidentifiedImageError
 
 from canvas_login import LAYOUT_KEYS, layer_catalog, DEVICES, canvas_css, migrate_saved_layout, problems
 
-from conteudo_editavel import (COLORS, PAGES, TEXTS, catalog, changes, contrast, defaults,
+from conteudo_editavel import (COLORS, OLD_JOBS_INTRO, PAGES, TEXTS, catalog, changes, contrast, defaults,
                               digest, plain, validate)
 
 CACHE = {}
@@ -76,6 +76,9 @@ def read(db, state, strict=False):
         if found not in (0,4):
             raise ValueError('Registro incompleto.')
         migrate_saved_layout(result)
+        texts = result['texts']
+        if isinstance(texts, dict) and texts.get('jobs.intro') == OLD_JOBS_INTRO:
+            texts['jobs.intro'] = TEXTS['jobs.intro'][2]
         try:
             return validate(result)
         except (ValueError, TypeError):

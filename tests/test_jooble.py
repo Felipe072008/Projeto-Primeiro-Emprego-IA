@@ -6,12 +6,18 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from adaptador_jooble import convert_job, fetch_jobs
+from adaptador_jooble import convert_job, fetch_jobs, publisher_name
 from sincronizacao_catalogo import ImportFailure
 from catalogo_oportunidades import detect_areas, normalized
 
 
 class JoobleTests(unittest.TestCase):
+    def test_publisher_is_optional_bounded_text(self):
+        self.assertEqual(publisher_name(None), '')
+        self.assertEqual(publisher_name(['Portal']), '')
+        self.assertEqual(publisher_name('  Portal \n de Carreiras  '), 'Portal de Carreiras')
+        self.assertEqual(len(publisher_name('A' * 201)), 200)
+
     def test_pages_are_bounded_and_duplicate_ids_are_merged(self):
         calls = []
         def response(request, **kwargs):
