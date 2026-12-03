@@ -56,9 +56,28 @@ class RevisedCatalogTests(unittest.TestCase):
                 self.assertEqual(data['interest'],label)
                 self.assertTrue(data['personalized'])
                 self.assertGreater(data['total'],0)
-                self.assertTrue(all(area in c['areas'] for c in data['courses']))
+                self.assertTrue(all(set(c['areas']) & ({area} | catalog.RELATED[area]) for c in data['courses']))
                 results.append({c['id'] for c in data['courses']})
         self.assertNotEqual(*results)
+
+    def test_course_filter_includes_all_valid_courses_in_each_area_and_related_areas(self):
+        instant = site.datetime(2026,12,3,12,tzinfo=site.BRAZIL_TZ)
+        available = catalog.load_catalog('courses', instant.date())
+        with patch('app.now_sp', return_value=instant):
+            for area, (label, _) in catalog.AREAS.items():
+                with self.subTest(area=label):
+                    goals = self.client.get('/api/me').json['profile']['sections']['goals']
+                    goals.update(desired_area=label, sector=label,
+                                 target_role='Suporte de TI' if area == 'tecnologia' else '',
+                                 objective='Quero estudar Python.', secondary_areas=[], contracts=[])
+                    self.assertEqual(self.client.patch('/api/profile/goals', json=goals).status_code, 200)
+                    response = self.client.get('/api/courses?all=0')
+                    matching = response.json['courses']
+                    expected = {row['id'] for row in available
+                                if set(row['areas']) & ({area} | catalog.RELATED[area])}
+                    self.assertEqual({row['id'] for row in matching}, expected)
+                    self.assertEqual({row['id'] for row in matching if row['match']=='direct'},
+                                     {row['id'] for row in available if area in row['areas']})
 
     def test_researched_courses_and_certificate_filters(self):
         checked = date(2026, 12, 3)

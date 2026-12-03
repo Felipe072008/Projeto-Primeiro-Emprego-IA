@@ -188,24 +188,19 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
         else:
             match, priority = "explore", 3
             reason = "Explore esta oportunidade e confira os requisitos."
-        if kind == 'courses' and match == 'related':
-            match, priority = 'explore', 3
-            reason = 'Outra área de estudo; confira se atende ao seu objetivo.'
-        terms = []
-        if kind == 'courses':
+        if interest and not show_all and match == "explore":
+            continue
+        preferred = False
+        if kind == 'courses' and match == 'direct':
             content = normalized(item['title'] + ' ' + item['description'])
             terms = [term for term in ('python','excel','hardware','redes','atendimento','contabilidade','logistica','marketing','recrutamento') if re.search(r'\b'+term+r'\b', study_context) and re.search(r'\b'+term+r'\b', content)]
             if terms:
-                match, priority = 'direct', 0
-                reason = 'Conteúdo sobre ' + ', '.join(terms) + ', presente nas suas habilidades, cargo-alvo ou objetivo.'
-        if kind == 'courses' and 'suporte' in normalized(interest + ' ' + goals.get('target_role', '')):
-            useful = any(term in normalized(item['title'] + ' ' + item['description']) for term in ('hardware', 'redes de computadores', 'suporte', 'sistemas operacionais'))
-            if not useful and not terms:
-                match, priority, reason = 'explore', 3, 'Explore este conteúdo se fizer parte do seu plano de estudo.'
-            elif useful:
-                reason = 'Fundamentos de computadores e sistemas úteis para iniciar em suporte de TI.'
-        if interest and not show_all and match == "explore":
-            continue
+                preferred = True
+                reason += ' Conteúdo sobre ' + ', '.join(terms) + ', presente nas suas habilidades, cargo-alvo ou objetivo.'
+            if ('tecnologia' in areas and 'suporte' in normalized(interest + ' ' + goals.get('target_role', ''))
+                    and any(term in content for term in ('hardware', 'redes de computadores', 'suporte', 'sistemas operacionais'))):
+                preferred = True
+                reason += ' Fundamentos úteis para iniciar em suporte de TI.'
         if query and normalized(query) not in normalized(" ".join(str(item.get(k, "")) for k in ("title", "company", "institution", "description"))):
             continue
         if kind == "courses" and ((course_type and item.get("course_type") != course_type) or (free_only and not item.get("free"))):
@@ -217,8 +212,8 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
             if certificate_paid and certificate_status != 'paid':
                 continue
         item.update(match=match, match_reason=reason, area_labels=[AREAS[a][0] for a in item["areas"]])
-        rows.append((priority, item))
-    rows.sort(key=lambda pair: (pair[0], -(date.fromisoformat(pair[1]["checked_on"]).toordinal()), pair[1]["title"]))
+        rows.append((priority, not preferred, item))
+    rows.sort(key=lambda entry: (entry[0], entry[1], -date.fromisoformat(entry[2]['checked_on']).toordinal(), entry[2]['title']))
     source_states = public_sources(kind, runs)
     expired = sum(valid_record(row, kind, today, check_dates=False)
                   and row['checked_on'] <= today.isoformat()
@@ -233,7 +228,7 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
         "external_links": [{"source_id": s['id'], "name": s['name'], "url": s['official_url'],
                             "classification": s['classification'], "note": s['reason']}
                            for s in source_states if s['classification'] != 'verified_sync' and s['official_url']],
-        kind: [item for _, item in rows],
+        kind: [item for _, _, item in rows],
         "interest": interest,
         "recognized_areas": [AREAS[a][0] for a in sorted(all_areas)],
         "contract_type": contract_type if kind == "jobs" else None,
