@@ -294,5 +294,41 @@
     "assessed_on": "2026-11-12",
     "schedule_timezone": "America/Sao_Paulo",
     "suggested_schedule": "daily 06:00"
+  },
+  {
+    "id": "cursa",
+    "name": "Cursa",
+    "kind": "courses",
+    "official_url": "https://cursa.app/pt",
+    "classification": "official_link",
+    "reason": "Páginas individuais conferidas para curadoria manual. Nenhuma integração configurada.",
+    "cost": "Conteúdo e certificado gratuitos nas ofertas selecionadas. Emissão pelo aplicativo.",
+    "permission": "Curadoria de links e resumos próprios. Permissão para importar ou reproduzir conteúdo não confirmada.",
+    "available_data": "Página de cada oferta, tópicos, duração anunciada e condições de certificado.",
+    "evidence_urls": [
+      "https://cursa.app/pt/termos-de-uso",
+      "https://cursa.app/pt/certificado"
+    ],
+    "assessed_on": "2026-12-03",
+    "schedule_timezone": "America/Sao_Paulo",
+    "suggested_schedule": "monday 06:30"
+  },
+  {
+    "id": "kultivi",
+    "name": "Kultivi",
+    "kind": "courses",
+    "official_url": "https://kultivi.com/cursos",
+    "classification": "official_link",
+    "reason": "Páginas individuais conferidas para curadoria manual. Nenhuma integração configurada.",
+    "cost": "Conteúdo e certificado gratuitos nas ofertas selecionadas.",
+    "permission": "Curadoria de links e resumos próprios. Permissão para importar ou reproduzir conteúdo não confirmada.",
+    "available_data": "Página de cada oferta, tópicos, duração anunciada e condições de certificado.",
+    "evidence_urls": [
+      "https://kultivi.com/politica-de-privacidade",
+      "https://kultivi.com/curso/introducao-a-seguranca-do-trabalho"
+    ],
+    "assessed_on": "2026-12-03",
+    "schedule_timezone": "America/Sao_Paulo",
+    "suggested_schedule": "monday 06:30"
   }
 ]

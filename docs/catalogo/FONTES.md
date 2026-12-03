@@ -42,3 +42,27 @@ Para a Prefeitura, o reúso exige citar órgão/fonte, Portal de Dados Abertos, 
 - Serviço de estágios: falha de certificado HTTPS; sem consulta autenticada.
 - Demais fontes: consulta documental/páginas oficiais somente; **zero registros importados**.
 - Motor de importação: sucessos comprovados exclusivamente em fixtures sintéticas de teste, não em fontes reais.
+
+## Cursos incluídos em 03/12/2026
+
+Foram cadastradas manualmente 27 ofertas livres das dez áreas e preservados os nove cursos anteriores. Os registros levam à página individual da instituição e usam resumos próprios. A data de revisão da seleção é 10/12/2026. Essa data define quando o site volta a exigir conferência e não representa o encerramento de inscrições.
+
+| Instituição | Ofertas | Condições |
+| --- | ---: | --- |
+| Cursa | 16 | Aulas e certificado gratuitos. O aplicativo é necessário para emitir o certificado. Menores seguem as condições de participação ou autorização do responsável quando exigidas. [Certificação](https://cursa.app/pt/certificado), [termos](https://cursa.app/pt/termos-de-uso) |
+| Kultivi | 4 | Matrícula e certificado gratuitos nas ofertas selecionadas. As horas indicam duração do conteúdo. [Exemplo de oferta e condições](https://kultivi.com/curso/introducao-a-seguranca-do-trabalho) |
+| Prime Cursos | 7 | Conteúdo e avaliação gratuitos. Certificado digital opcional de R$ 49,90 por curso, valor conferido em 03/12/2026. As horas são a carga indicada para o certificado. [Preço oficial](https://www.primecursos.com.br/quanto-custa-o-certificado/), [FAQ](https://www.primecursos.com.br/faq-perguntas-frequentes/) |
+
+Três indicações da pesquisa ficaram pendentes:
+
+- [Departamento pessoal completo](https://cursa.app/pt/curso-gratuito/departamento-pessoal-pessoal-completo-bgfc). A grade inclui rotinas com SEFIP e GFIP. Falta confirmar se as aulas distinguem quando esses procedimentos são históricos e quando se aplicam, conforme a [documentação do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/manuais).
+- [Legislação do SUS](https://cursa.app/pt/curso-gratuito/legislacao-do-sus-bbf). A página identifica a legislação estudada, mas não confirma se as aulas acompanham as alterações do texto legal.
+- [Biossegurança e Segurança do Trabalho para área de Saúde](https://cursa.app/pt/curso-gratuito/etica-na-saude-dhcd). A grade inclui PPRA. Falta confirmar como as aulas apresentam a transição para o PGR, estabelecida pelo [Ministério do Trabalho e Emprego](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/pgr/faq-perguntas-e-respostas-gro-e-pgr-da-nr-01.pdf).
+
+### Segunda seleção da pesquisa
+
+Foram adicionados mais nove cursos livres, todos com acesso e certificado gratuitos. A revisão também ficou para 10/12/2026.
+
+- **Fundação Bradesco (5).** FluêncIA exige 16 anos e nota mínima de 70% após concluir os módulos. Os quatro módulos Office 365 aceitam estudantes a partir de 14 anos e emitem certificado de participação após o quiz. O prazo de conclusão informado é de 60 dias após a matrícula. [FluêncIA](https://www.ev.org.br/cursos/fluencia), [exemplo de módulo Office 365](https://www.ev.org.br/cursos/microsoft-office-365-conhecendo-o-teams)
+- **SENAI-SP (2).** Segurança Cibernética e Desvendando Biocombustíveis aparecem com inscrição na opção SENAI Online. Os requisitos de idade e escolaridade foram registrados conforme divulgados pelo SENAI-SP. [Segurança Cibernética](https://www.sp.senai.br/curso/por-dentro-da-seguranca-cibernetica/102411), [Biocombustíveis](https://www.sp.senai.br/curso/desvendando-biocombustiveis/104461)
+- **Sebrae (2).** Os links levam às mesmas ofertas da pesquisa na loja nacional. Os cursos estão identificados como online e a inscrição permanece com status de consulta à instituição. As páginas públicas não confirmam videoaulas gravadas, idade mínima ou elegibilidade de moradores do Paraná. [Fluxo de caixa](https://loja.sebrae.com.br/como-controlar-o-fluxo-de-caixa-1-2151), [Gestão de pessoas](https://loja.sebrae.com.br/gest-o-de-pessoas-1-371440100237)

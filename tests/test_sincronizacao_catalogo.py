@@ -101,13 +101,19 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(result['sync_status'], 'success')
         self.assertEqual(catalog.load_catalog('courses', NOW.date()), [])
 
-    def test_paid_certificate_allowed_but_not_free_certificate_filter(self):
-        self.run_source(snapshot(course('1', certificate_status='paid'), course('2')))
+    def test_filter_courses_by_certificate_cost(self):
+        self.run_source(snapshot(
+            course('1', certificate_status='paid'),
+            course('2'),
+            course('3', certificate_status='unknown', certificate_source=None),
+        ))
         all_rows = catalog.recommendations('courses', {}, free_only=True, today=NOW.date())
-        self.assertEqual(all_rows['total'], 2)
+        self.assertEqual(all_rows['total'], 3)
         only_free = catalog.recommendations('courses', {}, certificate_free=True, today=NOW.date())
         self.assertEqual([r['source_item_id'] for r in only_free['courses']], ['2'])
-        self.assertEqual(only_free['result_status'], 'results')
+        only_paid = catalog.recommendations('courses', {}, free_only=True, certificate_paid=True, today=NOW.date())
+        self.assertEqual([r['source_item_id'] for r in only_paid['courses']], ['1'])
+        self.assertEqual(only_paid['result_status'], 'results')
 
     def test_preview_trial_aid_unknown_access_and_closed_enrollment_rejected(self):
         for access in ('preview', 'trial', 'financial_aid', 'paid', 'unknown'):

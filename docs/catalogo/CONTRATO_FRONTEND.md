@@ -18,7 +18,8 @@ As rotas continuam autenticadas por sessão: `GET /api/jobs` e `GET /api/courses
 | `q=texto` | Busca em título, empresa/instituição e resumo; até 120 caracteres |
 | `type=livre` ou `type=tecnico` | Cursos; mantém o filtro existente |
 | `free=1` | Cursos com acesso integral gratuito; não significa certificado gratuito |
-| `certificate_free=1` | Cursos com `certificate_status=free`; pode combinar com `free=1` |
+| `certificate_paid=1` | Cursos com `certificate_status=paid`; pode combinar com `free=1` |
+| `certificate_free=1` | Filtro de API para cursos com `certificate_status=free`; pode combinar com `free=1` |
 
 As áreas, a priorização por perfil, os contratos e a busca existentes são reaproveitados. Nenhuma adequação a requisitos é garantida pela recomendação.
 
