@@ -62,7 +62,7 @@ vm.runInContext('api = async () => response; openModal = () => {};',context);
   }
   context.response={...envelope,courses:[],total:0,result_status:'no_matches'};
   await context.loadCatalog('courses');
-  assert.ok(node('#courses-list').innerHTML.includes('Nenhum resultado corresponde'));
+  assert.ok(node('#courses-list').innerHTML.includes('Nenhum curso corresponde'));
   context.response={...context.response,data_status:'stale',result_status:'no_data',stale_count:3};
   await context.loadCatalog('courses');
   assert.ok(node('#courses-list').innerHTML.includes('desatualizados'));

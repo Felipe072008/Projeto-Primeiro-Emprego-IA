@@ -73,7 +73,7 @@ class ProfileSectionsTests(unittest.TestCase):
         created=self.client.post('/api/resumes/generate',json={})
         self.assertEqual(created.status_code,201,created.json)
         text=inspect_pdf(self.client.get(f"/api/resumes/{created.json['id']}/pdf").data)['text']
-        for value in ('Empresa informada','Instituição informada','Previsão: 2028','Curso real','Projeto escolar','Excel','Inglês'):
+        for value in ('Empresa informada','Instituição informada','Previsão de Término: 2028','Curso real','Projeto escolar','Excel','Inglês'):
             self.assertIn(value,text)
         self.assertLess(text.index('Estagiário'),text.index('Aprendiz de suporte'))
         with patch('analise_curriculo.ai_status',return_value={'available':False}):

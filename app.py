@@ -19,7 +19,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from documentos_legais import TERMS_VERSION, PRIVACY_VERSION, REVIEW_DATE, CONTACT_EMAIL, DATA_CONTROLLER, COOKIE_PREFERENCES_DAYS
-from catalogo_oportunidades import recommendations
+from catalogo_oportunidades import AREAS, recommendations
 from modelo_curriculo import PALETTE, accent_id, objective_for, presentation, valid_link
 from documentos_curriculo import InvalidPDF, MAX_PDF_BYTES, inspect_pdf, build_resume_pdf, text_from_resume
 from analise_curriculo import analyze, ai_status
@@ -33,6 +33,7 @@ BRAZIL_TZ = ZoneInfo("America/Sao_Paulo")
 
 app = Flask(__name__)
 app.jinja_env.globals["resume_palette"] = PALETTE
+app.jinja_env.globals["catalog_areas"] = AREAS
 # Set SECRET_KEY as an environment variable in production (e.g. on PythonAnywhere's
 # Web tab). Without one, a new random key is generated each time the app starts —
 # safer than a fixed default, but it means active sessions are cleared on restart.
@@ -522,16 +523,22 @@ def jobs():
 @app.get("/api/courses")
 @login_required
 def courses():
-    return jsonify(recommendations(
+    area = request.args.get("area", "")
+    if area and area not in AREAS:
+        return jsonify(error="Selecione uma área válida."), 400
+    result = recommendations(
         "courses", get_profile(current_user_id()),
         show_all=request.args.get("all") == "1",
         query=request.args.get("q", "")[:120],
         course_type=request.args.get("type", ""),
+        course_area=area,
         free_only=request.args.get("free") == "1",
         certificate_free=request.args.get("certificate_free") == "1",
         certificate_paid=request.args.get("certificate_paid") == "1",
         today=now_sp().date(),
-    ))
+    )
+    result["selected_area"] = AREAS[area][0] if area else None
+    return jsonify(result)
 
 
 @app.post("/api/advice")

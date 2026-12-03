@@ -7,7 +7,7 @@ const vm = require('node:vm');
   const calls = [];
   const fields = ['full_name', 'email', 'headline', 'location', 'phone', 'course',
     'objective', 'education', 'professional_experience', 'academic_experience',
-    'courses', 'skills', 'languages', 'additional_information'].map(name => ({name, value: 'old'}));
+    'courses', 'skills', 'technical_skills', 'languages', 'additional_information'].map(name => ({name, value: 'old'}));
   const context = vm.createContext({
     FormData: class {
       constructor(form) { this.entries=Object.entries(form.data || {}).flatMap(([name,value])=>(Array.isArray(value)?value:[value]).map(item=>[name,item])); }
@@ -73,6 +73,7 @@ const vm = require('node:vm');
   assert.equal(values.location, 'Curitiba / PR');
   assert.equal(values.headline, '');
   assert.equal(values.skills, 'Python');
+  assert.equal(values.technical_skills, 'Python');
   assert.equal(values.professional_experience, '');
   assert.equal(values.additional_information, '');
   vm.runInContext('state.me.profile = {};', context);

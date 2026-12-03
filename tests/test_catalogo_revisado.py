@@ -79,6 +79,23 @@ class RevisedCatalogTests(unittest.TestCase):
                     self.assertEqual({row['id'] for row in matching if row['match']=='direct'},
                                      {row['id'] for row in available if area in row['areas']})
 
+    def test_explicit_course_area_overrides_profile_and_combines_with_certificate_filter(self):
+        goals = self.client.get('/api/me').json['profile']['sections']['goals']
+        goals.update(desired_area='Tecnologia', sector='Tecnologia')
+        self.assertEqual(self.client.patch('/api/profile/goals', json=goals).status_code, 200)
+        instant = site.datetime(2026,12,3,12,tzinfo=site.BRAZIL_TZ)
+        with patch('app.now_sp', return_value=instant):
+            for scope in ('0', '1'):
+                data = self.client.get('/api/courses?area=financeiro&all='+scope).json
+                self.assertEqual(data['selected_area'], 'Finanças e contabilidade')
+                self.assertEqual(data['interest'], 'Tecnologia')
+                self.assertFalse(data['personalized'])
+                expected = {r['id'] for r in catalog.load_catalog('courses', instant.date()) if 'financeiro' in r['areas']}
+                self.assertEqual({r['id'] for r in data['courses']}, expected)
+            paid = self.client.get('/api/courses?area=financeiro&certificate_paid=1').json
+            self.assertEqual(paid['total'], 0)
+            self.assertEqual(self.client.get('/api/courses?area=invalida').status_code, 400)
+
     def test_researched_courses_and_certificate_filters(self):
         checked = date(2026, 12, 3)
         records = json.loads((ROOT/'data/courses.json').read_text(encoding='utf-8'))

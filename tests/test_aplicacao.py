@@ -90,7 +90,7 @@ class SiteTests(unittest.TestCase):
         row = self.client.get(path).json
         self.assertEqual(row['content_json'], stored)
         self.assertIn('Habilidades:', row['content']['preview_html'])
-        self.assertNotIn('EXPERIÊNCIAS E ATIVIDADES', row['content']['preview_html'])
+        self.assertNotIn('EXPERIÊNCIAS PROFISSIONAIS', row['content']['preview_html'])
         self.assertIn('Organização; Excel',inspect_pdf(self.client.get(path+'/pdf').data)['text'])
         self.assertEqual(self.client.get(path).json['content_json'], stored)
 

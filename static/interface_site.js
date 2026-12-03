@@ -329,7 +329,7 @@ function restoreCatalogFilters(kind) {
     for (const [name, value] of saved) {
       const field = form.elements.namedItem(name);
       // Explorar todas as áreas exige uma escolha nesta visita, nunca restauração silenciosa.
-      if (field && name !== 'all') {
+      if (field && name !== 'all' && name !== 'area') {
         if (field.type === 'checkbox') field.checked = value === '1';
         else field.value = value;
       }
@@ -351,7 +351,7 @@ function catalogEmptyMessage(data, kind, filters) {
   if (data.result_status === 'no_data' || data.catalog_status === 'unavailable' || data.data_status === 'stale') {
     return `O catálogo está sem ${noun} no momento. ${data.data_status === 'stale' ? 'Os dados estão desatualizados e as ofertas fora do prazo de revisão estão ocultas. ' : ''}Consulte também as fontes oficiais abaixo.`;
   }
-  return `${kind === 'jobs' ? 'Nenhuma vaga corresponde aos filtros aplicados.' : filters.get('type') === 'tecnico' ? 'Não há curso técnico para estes filtros.' : 'Nenhum resultado corresponde aos filtros aplicados.'} ${filters.get('all') !== '1' ? 'Você pode explorar Todas as áreas. ' : ''}Use Limpar filtros para reiniciar a busca.`;
+  return `${kind === 'jobs' ? 'Nenhuma vaga corresponde aos filtros aplicados.' : 'Nenhum curso corresponde aos filtros aplicados.'} ${filters.get('all') !== '1' ? 'Você pode explorar Todas as áreas. ' : ''}Use Limpar filtros para reiniciar a busca.`;
 }
 function renderCatalogSources(kind, data) {
   const classification = {verified_sync:'Sincronização verificada', official_link:'Somente link oficial', pending:'Integração pendente'};
@@ -386,7 +386,9 @@ async function loadCatalog(kind) {
       data.total = data.jobs.length;
     }
     catalogRows[kind] = data[kind];
-    $(`#${kind}-context`).textContent = `${filters.get('all') === '1' ? 'Todas as áreas — filtro ativo. ' : 'Área salva no perfil. '}${data.total} ${data.total === 1 ? "resultado" : "resultados"}. ${data.interest ? `Área do perfil: ${data.interest}. ` : 'Informe sua área no perfil para personalizar. '}${data.interest && !data.recognized_areas?.length ? 'Ainda não reconhecemos essa área; você pode explorar todas as áreas. ' : ''}${data.notice || ''}`;
+    const scope = data.selected_area ? `Área selecionada: ${data.selected_area}. `
+      : filters.get('all') === '1' ? 'Todas as áreas — filtro ativo. ' : 'Área salva no perfil. ';
+    $(`#${kind}-context`).textContent = `${scope}${data.total} ${data.total === 1 ? "resultado" : "resultados"}. ${data.interest ? `Área do perfil: ${data.interest}. ` : 'Informe sua área no perfil para personalizar. '}${data.interest && !data.recognized_areas?.length ? 'Ainda não reconhecemos essa área; você pode explorar todas as áreas. ' : ''}${data.notice || ''}`;
     renderCatalogSources(kind, data);
     target.innerHTML = data[kind].length ? data[kind].map((item, index) => `
       <article class="job-card catalog-card">
@@ -577,6 +579,7 @@ function populateBuilder() {
   const values = {
     ...profile,
     ...profile.resume_fields,
+    technical_skills: profile.resume_fields?.skills || profile.skills || "",
     full_name: user.name,
     email: user.email,
     headline: "",
@@ -832,7 +835,10 @@ function bindEvents() {
     restoreCatalogFilters(kind);
     form.addEventListener('reset', () => { setTimeout(() => loadCatalog(kind), 0); });
     $(`#${kind}-filters`).addEventListener('submit', event => { event.preventDefault(); loadCatalog(kind); });
-    $(`#${kind}-filters`).addEventListener('change', event => { if (event.target.matches('select, [type="checkbox"], [type="radio"]')) loadCatalog(kind); });
+    form.addEventListener('change', event => {
+      if (kind === 'courses' && event.target.name === 'all') form.elements.namedItem('area').value = '';
+      if (event.target.matches('select, [type="checkbox"], [type="radio"]')) loadCatalog(kind);
+    });
     $(`#${kind}-list`).addEventListener('click', event => { const button = event.target.closest('[data-catalog]'); if (button) showCatalogDetail(button.dataset.catalog, Number(button.dataset.index)); });
   });
   $$('#resume-builder-form textarea').forEach(field => field.maxLength = 12000);
