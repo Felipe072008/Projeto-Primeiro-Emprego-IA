@@ -22,6 +22,11 @@ body:has(.app-shell:not(.hidden)) .site-footer {border-top:0}
 .page-wrap :is(.profile-summary-section,.resume-options .resume-option,.account-sections>.card) { background:none;box-shadow:none;color:var(--on-blue);border-color:var(--rule);padding-block:18px; }
 .page-wrap .profile-summary-section :is(h2,p,dt,dd) { color:inherit; }
 .page-wrap .profile-summary-section .section-action { color:#f7f9ff;background:#a0baff19;border-color:#a9c2ff93;text-decoration:none; }
+.page-wrap .profile-summary-section :is(.profile-info-card,.profile-empty-state) { color:var(--ink); }
+.page-wrap .profile-summary-section .profile-info-card :is(.muted,.not-informed) { color:var(--ink-soft); }
+.page-wrap .profile-summary-section .profile-info-card a { color:var(--blue); }
+.page-wrap .profile-summary-section .profile-info-card .section-action { color:var(--blue);background:var(--blue-pale);border-color:var(--line); }
+.page-wrap .profile-summary-section .profile-info-card :focus-visible { outline-color:var(--blue); }
 .page-wrap .completion label {color:var(--on-blue)}
 .page-wrap .completion progress {border:0;border-radius:8px;overflow:hidden;background:#a7c1ff38}
 .page-wrap .completion progress::-webkit-progress-bar {background:#a7c1ff38}
