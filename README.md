@@ -1,6 +1,6 @@
 # PrimeiroEmprego IA
 
-Plataforma Flask para organizar perfil e currículo, consultar oportunidades em Curitiba e explorar cursos. O perfil começa vazio. Vagas e cursos têm páginas individuais de origem; os resumos são editados localmente e exibem a data da consulta.
+Plataforma Flask para organizar perfil e currículo, consultar oportunidades em Curitiba e explorar cursos. O perfil começa vazio. Vagas e cursos exibem um link para a oferta e a data da consulta. Nas vagas automáticas, o link abre o anúncio no Jooble.
 
 ## Executar localmente
 
@@ -19,8 +19,8 @@ Abra <http://127.0.0.1:5000>. A aplicação usa SQLite e cria o banco localmente
 - Seleção conferida em **08/10/2026**: 16 anúncios individuais de Curitiba/PR (3 de aprendizagem, 11 de estágio e 2 CLT de entrada) e 11 cursos online gratuitos com certificado, cobrindo as dez áreas do perfil. Consulte a [pesquisa, fontes e matriz de cobertura](docs/pesquisa-oportunidades.md).
 - **Área profissional desejada** oferece 24 escolhas focadas em início de carreira. `scripts/gerar_areas_profissionais.py` gera `static/areas_profissionais.json`. As vagas consideram área e tipo de contrato; cursos consideram a área, independentemente do contrato. Perfis antigos em texto livre continuam reconhecidos pelos termos conhecidos, sem sobrescrever o que o usuário informou.
 - As páginas exibem correspondência direta, áreas correlatas e a opção de explorar todas as áreas e contratos. A busca usa título, instituição/empresa e resumo. Selecionar uma área não garante que haja vaga ativa para cada contrato nem que o candidato preencha os requisitos.
-- Cada cartão abre detalhes internos e link à fonte. Cursos mostram as condições e o custo do certificado. Candidaturas na Gupy e na Central de Estágios exigem cadastro na fonte; os resumos não exigem login nessas plataformas. As instituições de ensino também pedem cadastro para matrícula.
-- Vagas ficam ocultas após `expires_on` ou `review_by`, o que ocorrer primeiro. A revisão geral desta seleção vence em **22/10/2026**, mas há anúncios com prazo anterior (por exemplo, CELEPAR em **09/10/2026**). Cursos têm revisão até **06/01/2027**. Antes de renovar datas, abra a fonte e confira disponibilidade, requisitos e condições. O catálogo é manual: pesquisar portais atualizados diariamente não equivale a sincronização automática diária.
+- Cada cartão abre detalhes internos e oferece um link para a vaga ou curso. Vagas automáticas exibem “Via Jooble” e mostram o nome da fonte original quando informado pela API. A partir do Jooble, é possível seguir para o site de origem quando houver link. Cursos mostram as condições e o custo do certificado. Candidaturas na Gupy e na Central de Estágios exigem cadastro na fonte; os resumos não exigem login nessas plataformas. As instituições de ensino também pedem cadastro para matrícula.
+- Vagas ficam ocultas após `expires_on` ou `review_by`, o que ocorrer primeiro. A revisão geral desta seleção vence em **22/10/2026**, mas há anúncios com prazo anterior (por exemplo, CELEPAR em **09/10/2026**). Cursos têm revisão até **06/01/2027**. Antes de renovar datas, abra a fonte e confira disponibilidade, requisitos e condições. O catálogo reúne vagas verificadas manualmente e vagas importadas do Jooble.
 - Para ver anúncios vencidos ou próximos de revisão: `.\.venv\Scripts\python.exe scripts\review_catalogo_oportunidades.py`. Registros de vagas exigem `entry_level: true` e `contract_type` (`aprendiz`, `estagio` ou `clt`), além de URL HTTPS individual, Curitiba/PR, fonte, resumo, requisitos, áreas e datas. Cursos exigem informação de `certificate`, com `certificate_source` e `certificate_cost` documentando a certificação. Não publique bancos de talentos como vagas abertas.
 
 ## Cadastro do perfil por blocos

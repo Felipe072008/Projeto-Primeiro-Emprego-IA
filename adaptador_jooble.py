@@ -51,6 +51,10 @@ def fetch_jobs():
             'close_missing': False, 'empty_confirmed': True}
 
 
+def publisher_name(value):
+    return ' '.join(value.split())[:200].strip() if isinstance(value, str) else ''
+
+
 def convert_job(item, now, detect_areas, normalized):
     from sincronizacao_catalogo import ImportFailure
     if not isinstance(item, dict):
@@ -83,6 +87,7 @@ def convert_job(item, now, detect_areas, normalized):
     if type(item.get('id')) is not int or str(item['id']) != link.rsplit('/', 1)[-1]:
         raise ImportFailure('invalid_identity', 'Identificador Jooble inconsistente.')
     return {'source_item_id': str(item['id']), 'title': title, 'original_url': link,
+            'publisher': publisher_name(item.get('source')),
             'description': snippet, 'company': item.get('company') or 'Empresa não informada',
             'areas': areas, 'city': 'Curitiba', 'state': 'PR', 'entry_level': True,
             'location': 'Curitiba - PR',
