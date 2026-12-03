@@ -154,7 +154,7 @@ def load_catalog(kind, today=None):
     return select_valid(records, kind, today or date.today())
 
 
-def recommendations(kind, profile, *, show_all=False, query="", course_type="", free_only=False, certificate_free=False, today=None):
+def recommendations(kind, profile, *, show_all=False, query="", course_type="", free_only=False, certificate_free=False, certificate_paid=False, today=None):
     goals = profile.get('sections', {}).get('goals', {})
     interest = str(goals.get('sector') or profile.get("desired_area", "")).strip()
     direct = detect_areas(interest)
@@ -210,8 +210,12 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
             continue
         if kind == "courses" and ((course_type and item.get("course_type") != course_type) or (free_only and not item.get("free"))):
             continue
-        if kind == 'courses' and certificate_free and item.get('certificate_status') != 'free':
-            continue
+        if kind == 'courses':
+            certificate_status = item.get('certificate_status')
+            if certificate_free and certificate_status != 'free':
+                continue
+            if certificate_paid and certificate_status != 'paid':
+                continue
         item.update(match=match, match_reason=reason, area_labels=[AREAS[a][0] for a in item["areas"]])
         rows.append((priority, item))
     rows.sort(key=lambda pair: (pair[0], -(date.fromisoformat(pair[1]["checked_on"]).toordinal()), pair[1]["title"]))

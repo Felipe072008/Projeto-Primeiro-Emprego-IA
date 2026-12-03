@@ -60,6 +60,39 @@ class RevisedCatalogTests(unittest.TestCase):
                 results.append({c['id'] for c in data['courses']})
         self.assertNotEqual(*results)
 
+    def test_researched_courses_and_certificate_filters(self):
+        checked = date(2026, 12, 3)
+        records = json.loads((ROOT/'data/courses.json').read_text(encoding='utf-8'))
+        new = [row for row in records if row.get('checked_on') == checked.isoformat()
+               and row.get('source_id') in {'cursa','kultivi','prime_cursos'}]
+        self.assertEqual(len(new), 27)
+        self.assertEqual({area for row in new for area in row['areas']}, set(catalog.AREAS))
+        self.assertEqual(len({catalog.canonical_url(row['original_url']) for row in records}), len(records))
+        self.assertTrue(all(catalog.valid_record(row, 'courses', checked) and row['free'] for row in new))
+        self.assertEqual({p['id'] for p in sources('courses') if p['classification'] == 'official_link'}
+                         & {'cursa','kultivi','prime_cursos'}, {'cursa','kultivi','prime_cursos'})
+        with patch('app.now_sp', return_value=site.datetime(2026,12,3,12,tzinfo=site.BRAZIL_TZ)):
+            paid = self.client.get('/api/courses?all=1&certificate_paid=1').json['courses']
+            free = self.client.get('/api/courses?all=1&certificate_free=1').json['courses']
+        ids = {row['id'] for row in new}
+        self.assertEqual(len(ids & {row['id'] for row in paid}), 7)
+        self.assertEqual(len(ids & {row['id'] for row in free}), 20)
+        self.assertTrue(all(row['free'] and row['certificate_status'] == 'paid' for row in paid))
+
+    def test_additional_research_courses_show_in_the_free_certificate_catalog(self):
+        from collections import Counter
+        with patch('app.now_sp', return_value=site.datetime(2026,12,3,12,tzinfo=site.BRAZIL_TZ)):
+            response = self.client.get('/api/courses?all=1&certificate_free=1')
+        self.assertEqual(response.status_code, 200)
+        selected = [row for row in response.json['courses'] if row.get('checked_on') == '2026-12-03'
+                    and row.get('source_id') in {'fundacao_bradesco','senai_sp','sebrae'}]
+        self.assertEqual(Counter(row['source_id'] for row in selected),
+                         {'fundacao_bradesco':5,'senai_sp':2,'sebrae':2})
+        self.assertEqual(sum('Certificado de participação' in row['certificate'] for row in selected), 4)
+        self.assertTrue(all(row['free'] and row['certificate_status'] == 'free' for row in selected))
+        self.assertTrue(all(row['enrollment_status'] == 'unknown' for row in selected
+                            if row['source_id'] == 'sebrae'))
+
     def test_previous_sources_remain_and_meu_emprego_is_not_configured(self):
         registered={s['id'] for s in sources()}
         self.assertTrue({'gupy','central_estagios_pr','destro','fundacao_bradesco','senai_sp',
