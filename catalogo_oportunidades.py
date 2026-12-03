@@ -154,7 +154,7 @@ def load_catalog(kind, today=None):
     return select_valid(records, kind, today or date.today())
 
 
-def recommendations(kind, profile, *, show_all=False, query="", course_type="", free_only=False, certificate_free=False, certificate_paid=False, today=None):
+def recommendations(kind, profile, *, show_all=False, query="", course_type="", course_area="", free_only=False, certificate_free=False, certificate_paid=False, today=None):
     goals = profile.get('sections', {}).get('goals', {})
     interest = str(goals.get('sector') or profile.get("desired_area", "")).strip()
     direct = detect_areas(interest)
@@ -176,6 +176,8 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
         if kind == "jobs" and not show_all and contracts and item["contract_type"] not in contracts:
             continue
         areas = set(item["areas"])
+        if course_area and course_area not in areas:
+            continue
         if direct & areas:
             match, priority = "direct", 0
             reason = "Na sua área de interesse: " + ", ".join(AREAS[a][0] for a in sorted(direct & areas)) + "."
@@ -188,7 +190,7 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
         else:
             match, priority = "explore", 3
             reason = "Explore esta oportunidade e confira os requisitos."
-        if interest and not show_all and match == "explore":
+        if interest and not show_all and not course_area and match == "explore":
             continue
         preferred = False
         if kind == 'courses' and match == 'direct':
@@ -233,7 +235,7 @@ def recommendations(kind, profile, *, show_all=False, query="", course_type="", 
         "recognized_areas": [AREAS[a][0] for a in sorted(all_areas)],
         "contract_type": contract_type if kind == "jobs" else None,
         "contract_types": sorted(contracts) if kind == 'jobs' else [],
-        "personalized": bool(interest) and not show_all,
+        "personalized": bool(interest) and not show_all and not course_area,
         "total": len(rows),
         "catalog_total": len(available),
         "catalog_status": 'available' if available else 'unavailable',

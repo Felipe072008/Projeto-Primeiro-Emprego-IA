@@ -59,52 +59,111 @@ def safe_text(value):
 
 
 def build_resume_pdf(data):
-    import reportlab
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import cm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, KeepTogether
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.platypus import CondPageBreak, HRFlowable, Paragraph, SimpleDocTemplate, Spacer, KeepTogether
 
-    fonts = Path(reportlab.__file__).parent / 'fonts'
-    if 'ResumeSans' not in pdfmetrics.getRegisteredFontNames():
-        pdfmetrics.registerFont(TTFont('ResumeSans', str(fonts / 'Vera.ttf')))
-        pdfmetrics.registerFont(TTFont('ResumeSansBold', str(fonts / 'VeraBd.ttf')))
-        pdfmetrics.registerFontFamily('ResumeSans', normal='ResumeSans', bold='ResumeSansBold', italic='ResumeSans', boldItalic='ResumeSansBold')
+    fonts = Path(__file__).resolve().parent / 'fonts' / 'curriculo'
+    if 'ResumeLiberation' not in pdfmetrics.getRegisteredFontNames():
+        for suffix, face in (('', 'Regular'), ('Bold', 'Bold'), ('Italic', 'Italic'), ('BoldItalic', 'BoldItalic')):
+            pdfmetrics.registerFont(TTFont('ResumeLiberation' + suffix, str(fonts / f'LiberationSans-{face}.ttf')))
+        pdfmetrics.registerFontFamily('ResumeLiberation', normal='ResumeLiberation', bold='ResumeLiberationBold',
+                                      italic='ResumeLiberationItalic', boldItalic='ResumeLiberationBoldItalic')
+
     model = presentation(data)
+    accent = model['color']
+    gray = '#475569'
+    text_color = '#1E293B'
+    margin = 1.8 * cm
+    usable = A4[0] - 2 * margin
+
     def style(name, size, leading, color, *, bold=False, **options):
-        return ParagraphStyle(name, fontName='ResumeSansBold' if bold else 'ResumeSans',
+        return ParagraphStyle(name, fontName='ResumeLiberationBold' if bold else 'ResumeLiberation',
                               fontSize=size, leading=leading, textColor=colors.HexColor(color), **options)
 
-    accent = model['color']
-    name = style('Name', 24, 29, accent, bold=True, alignment=1)
-    contact = style('Contacts', 10, 14, '#475569', alignment=1, spaceBefore=3)
-    heading = style('Heading', 12.5, 16, accent, bold=True, spaceBefore=18, spaceAfter=3)
-    body = style('Body', 10, 14, '#1E293B')
-    bullet = style('Bullet', 10, 14, '#1E293B', leftIndent=13, bulletIndent=1)
+    def width(value, size):
+        return pdfmetrics.stringWidth(value, 'ResumeLiberationBold', size)
+
+    display_name = ' '.join(model['name'].split())
+    size = next((size for size in range(24, 17, -1) if width(display_name, size) <= usable), 18)
+    name_text = safe_text(display_name)
+    if width(display_name, size) > usable:
+        words = display_name.split()
+        splits = [(' '.join(words[:i]), ' '.join(words[i:])) for i in range(1, len(words))]
+        if splits:
+            left, right = min(splits, key=lambda pair: max(width(value, size) for value in pair))
+            name_text = safe_text(left) + '<br/>' + safe_text(right)
+
+    class ResumeCanvas(Canvas):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.saved_pages = []
+
+        def showPage(self):
+            self.saved_pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            total = len(self.saved_pages)
+            for state in self.saved_pages:
+                self.__dict__.update(state)
+                if self._pageNumber > 1:
+                    self.setFont('ResumeLiberation', 8)
+                    self.setFillColor(colors.HexColor(gray))
+                    footer = f"{' '.join(data['name'].split())} · página {self._pageNumber} de {total}"
+                    while pdfmetrics.stringWidth(footer, 'ResumeLiberation', 8) > usable:
+                        short_name = footer.rsplit(' · ', 1)[0].rstrip('…')[:-1]
+                        footer = f"{short_name}… · página {self._pageNumber} de {total}"
+                    self.drawRightString(A4[0] - margin, margin / 2, footer)
+                super().showPage()
+            super().save()
+
+    name = style('Name', size, size * 1.2, accent, bold=True, alignment=1)
+    contact = style('Contacts', 10, 14, gray, alignment=1, spaceBefore=3)
+    heading = style('Heading', 12, 15, accent, bold=True, spaceBefore=18, spaceAfter=3, keepWithNext=True)
+    first_heading = ParagraphStyle('FirstHeading', parent=heading, spaceBefore=14)
+    body = style('Body', 10, 14, text_color, allowOrphans=0, allowWidows=0)
+    bullet = ParagraphStyle('Bullet', parent=body, leftIndent=12, bulletIndent=1, bulletFontName='ResumeLiberation')
+    exp_title = ParagraphStyle('ExperienceTitle', parent=body, fontSize=10.5)
+    exp_meta = ParagraphStyle('ExperienceMeta', parent=body, fontSize=9.5, spaceAfter=3)
     stream = io.BytesIO()
-    document = SimpleDocTemplate(stream, pagesize=A4, leftMargin=1.8*cm-6, rightMargin=1.8*cm-6,
-                                 topMargin=1.8*cm-6, bottomMargin=1.8*cm-6, title=data['name'])
-    story = [Paragraph(safe_text(model['name']), name)]
+    document = SimpleDocTemplate(stream, pagesize=A4, leftMargin=margin-6, rightMargin=margin-6,
+                                 topMargin=margin-6, bottomMargin=margin-6,
+                                 title=f"Currículo – {data['name']}", author=data['name'], lang='pt-BR')
+    story = [Paragraph(name_text, name)]
     for value in (model['contact'], model['link'], model['headline']):
         if value:
             story.append(Paragraph(safe_text(value), contact))
     story.extend([Spacer(1, 12), HRFlowable(width='100%', thickness=1.5, color=colors.HexColor(accent))])
-    for section in model['sections']:
-        intro = [Paragraph(safe_text(section['title']), heading),
-                 HRFlowable(width='100%', thickness=.75, color=colors.HexColor('#CBD5E1'), spaceAfter=5)]
-        for item in section['records']:
+    for section_index, section in enumerate(model['sections']):
+        experience = section['is_experience']
+        label = Paragraph(safe_text(section['title']), heading if section_index else first_heading)
+        rule = HRFlowable(width='100%', thickness=.75, color=colors.HexColor('#CBD5E1'), spaceAfter=6)
+        rule.keepWithNext = True
+        _, heading_height = label.wrap(usable, A4[1])
+        story.extend([CondPageBreak(heading_height + label.getSpaceBefore() + 40), label, rule])
+        for item_index, item in enumerate(section['records']):
             paragraphs = []
             for row in item:
                 text = ('<b>' + safe_text(row['bold']) + '</b>' + safe_text(row['text'])
                         + '<font color="#475569">' + safe_text(row['detail']) + '</font>')
-                paragraphs.append(Paragraph(text, bullet if row['bullet'] else body,
-                                            bulletText='•' if row['bullet'] else None))
-            story.append(KeepTogether(intro + paragraphs))
-            intro = []
-            story.append(Spacer(1, 3))
-    document.build(story)
+                styles = {'experience-title': exp_title, 'experience-meta': exp_meta}
+                row_style = styles.get(row['role'], bullet if row['bullet'] else body)
+                paragraph = Paragraph(text, row_style, bulletText='•' if row['bullet'] else None)
+                if row['role'] == 'paragraph-start':
+                    paragraph.spaceBefore = 3
+                paragraphs.append(paragraph)
+            if item_index:
+                paragraphs[0].spaceBefore = 9 if experience else 3
+            if sum(p.wrap(usable, A4[1])[1] for p in paragraphs) <= 6 * 14:
+                story.append(KeepTogether(paragraphs))
+            else:
+                story.extend(paragraphs)
+    document.build(story, canvasmaker=ResumeCanvas)
     stream.seek(0)
     return stream

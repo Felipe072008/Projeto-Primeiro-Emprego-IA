@@ -233,7 +233,7 @@ def curriculum_record(section, item):
     if section == 'education':
         level = ' · '.join(filter(None, [item['course'], item['level']]))
         heading = ' — '.join(filter(None, [level, item['institution']]))
-        year_label = 'Previsão: ' if item['status'] == 'Cursando' else 'Conclusão: ' if item['status'] == 'Concluído' else 'Ano: '
+        year_label = 'Previsão de Término: ' if item['status'] == 'Cursando' else 'Conclusão: ' if item['status'] == 'Concluído' else 'Ano: '
         status = ' · '.join(filter(None, [item['status'], year_label + item['year'] if item['year'] else '']))
         return '\n'.join(filter(None, [heading, 'Status: ' + status if status else '',
                                         ' - '.join(filter(None, [item['city'], item['state']]))]))
